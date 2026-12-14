@@ -1,0 +1,180 @@
+#!/usr/bin/env node
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const { parseArgs } = require('node:util');
+const devices = require('../lib/device.js');
+const midi = require('../lib/midi-io.js');
+
+const USAGE = `usage:
+  rig devices [--host <ssh host>]
+      list device modules and whether each is connected
+  rig <device> build <layout.json> [--file] [-o out]
+      writes out/<layout>.syx; --file writes the device's editor file instead
+  rig <device> decode <file>             print as layout JSON
+  rig <device> diff <a> <b>              exit 1 if different
+  rig <device> check <file>
+  rig <device> send <file> [--port <port>] [--host <ssh host>]
+      also copies what was sent to dumps/<device>/current.syx
+  rig <device> listen [--port <port>] [--host <ssh host>]
+  rig <device> ports [--host <ssh host>]`;
+
+// RIG_DUMPS lets tests send without touching the real record of what is on a device.
+const DUMPS = process.env.RIG_DUMPS || path.join(__dirname, '..', 'dumps');
+
+// Exit status: 0 ok, 1 "diff found differences" or "check failed", 2 anything else.
+class Failure extends Error {}
+
+const fail = (message) => {
+  throw new Failure(message);
+};
+const prefixed = (file, errors) => errors.map((e) => `${file}: ${e}`).join('\n');
+const on = (host) => (host ? ` on ${host}` : '');
+
+/** The bytes of a file that passes the device's check. */
+function readChecked(device, file) {
+  const bytes = fs.readFileSync(file);
+  const errors = device.check(bytes);
+  if (errors.length) fail(prefixed(file, errors));
+  return bytes;
+}
+
+// The F0 ... F7 messages in a checked file.
+function split(bytes) {
+  const messages = [];
+  let start = 0;
+  for (let end = bytes.indexOf(0xf7); end !== -1; end = bytes.indexOf(0xf7, start)) {
+    messages.push(bytes.subarray(start, end + 1));
+    start = end + 1;
+  }
+  return messages;
+}
+
+const portArgs = (args, extra) =>
+  parseArgs({ args, options: { port: { type: 'string' }, host: { type: 'string' } }, ...extra });
+
+const commands = {
+  build(device, args) {
+    const { values, positionals } = parseArgs({
+      args,
+      allowPositionals: true,
+      options: { output: { type: 'string', short: 'o' }, file: { type: 'boolean' } },
+    });
+    if (positionals.length !== 1) fail(USAGE);
+    const [input] = positionals;
+
+    let layout;
+    try {
+      layout = JSON.parse(fs.readFileSync(input, 'utf8'));
+    } catch (error) {
+      fail(`${input}: ${error.message}`);
+    }
+    const errors = device.validate(layout);
+    if (errors.length) fail(prefixed(input, errors));
+    if (values.file && !device.saveFormat) fail(`${device.id} has no editor file format`);
+
+    const extension = values.file ? device.saveFormat.extension : 'syx';
+    const target =
+      values.output ?? path.join('out', `${path.basename(input, '.json')}.${extension}`);
+    if (path.resolve(target) === path.resolve(input)) {
+      fail(`${target}: output would overwrite the layout`);
+    }
+    const builder = values.file ? device.saveFormat : device;
+    const bytes = Buffer.concat(builder.build(layout));
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, bytes);
+    console.log(`wrote ${target} (${bytes.length} bytes)`);
+  },
+
+  decode(device, args) {
+    if (args.length !== 1) fail(USAGE);
+    console.log(JSON.stringify(device.decode(readChecked(device, args[0])), null, 2));
+  },
+
+  diff(device, args) {
+    if (args.length !== 2) fail(USAGE);
+    const lines = device.diff(readChecked(device, args[0]), readChecked(device, args[1]));
+    for (const line of lines) console.log(line);
+    if (lines.length) process.exitCode = 1;
+  },
+
+  check(device, args) {
+    if (args.length !== 1) fail(USAGE);
+    const errors = device.check(fs.readFileSync(args[0]));
+    if (errors.length) {
+      console.error(prefixed(args[0], errors));
+      process.exitCode = 1;
+    } else {
+      console.log(`${args[0]}: ok`);
+    }
+  },
+
+  send(device, args) {
+    const { values, positionals } = portArgs(args, { allowPositionals: true });
+    if (positionals.length !== 1) fail(USAGE);
+    const [file] = positionals;
+    let messages = split(readChecked(device, file));
+    if (device.toDevice) messages = messages.map((m) => device.toDevice(m));
+    const bytes = Buffer.concat(messages);
+    const port = midi.send(bytes, { ...values, device });
+    console.log(`sent ${file} to ${port}${on(values.host)}`);
+
+    const current = path.join(DUMPS, device.id, 'current.syx');
+    fs.mkdirSync(path.dirname(current), { recursive: true });
+    fs.writeFileSync(current, bytes);
+  },
+
+  listen(device, args) {
+    const { values } = portArgs(args);
+    const { port, child } = midi.listen({ ...values, device });
+    console.error(`listening to ${port}${on(values.host)}; Ctrl-C to stop`);
+    child.on('error', (error) => {
+      console.error(error.message);
+      process.exitCode = 2;
+    });
+    child.on('exit', (status) => {
+      if (status) process.exitCode = 2;
+    });
+  },
+
+  ports(device, args) {
+    const { values } = parseArgs({ args, options: { host: { type: 'string' } } });
+    const list = midi.list({ ...values, device });
+    if (!list.length) console.log('no MIDI output ports');
+    for (const { id, name, match } of list) {
+      console.log(`${match ? '*' : ' '} ${id === name ? name : `${id}  ${name}`}`);
+    }
+  },
+};
+
+function listDevices(args) {
+  const { values } = parseArgs({ args, options: { host: { type: 'string' } } });
+  for (const id of devices.ids()) {
+    const device = devices.load(id);
+    let state;
+    try {
+      const found = midi.list({ ...values, device }).some((port) => port.match);
+      state = found ? `connected${on(values.host)}` : 'not connected';
+    } catch (error) {
+      if (!(error instanceof midi.PortError)) throw error;
+      state = `unknown (${error.message})`;
+    }
+    console.log(`${id}  ${state}`);
+  }
+}
+
+const [first, command, ...args] = process.argv.slice(2);
+try {
+  if (first === 'devices') {
+    listDevices(process.argv.slice(3));
+  } else {
+    if (!Object.hasOwn(commands, command ?? '')) fail(USAGE);
+    commands[command](devices.load(first), args);
+  }
+} catch (error) {
+  // Failures, port errors and system errors are expected; anything else is a bug.
+  const expected = [Failure, devices.DeviceError, midi.PortError].some((t) => error instanceof t);
+  if (!expected && !error.code) throw error;
+  console.error(error.message);
+  process.exitCode = 2;
+}

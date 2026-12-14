@@ -4,6 +4,8 @@ Gareth, 2026-12-14. Tier: Medium (spec only). Same idea as `uc4ctl`: describe a 
 
 Format: `docs/FORMAT-midimix-sysex.md`. One message, 146 bytes, no checksum.
 
+> Now part of rig-ctl (docs/SPEC-rig-ctl.md). Where this document differs: `midimixctl <command>` is `rig midimix <command>`; `lib/midimix-ports.js` is `lib/midi-io.js`; `tools/midi-send.py` is `tools/midi-io.py`, run with `RIG_PYTHON`; layouts are in `layouts/midimix/`; `dumps/midimix/current.syx` is updated by `send`.
+
 ## What it is
 
     "Strips 1-4 drive Bitwig track remotes on channel 16, CC 20-31 for knobs.

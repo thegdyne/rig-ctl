@@ -7,10 +7,18 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const sysex = require('../lib/midimix-sysex.js');
-const ports = require('../lib/midimix-ports.js');
+const midi = require('../../../lib/midi-io.js');
+const device = require('..');
+
+// The shared MIDI code, bound to this device.
+const asMidimix = ({ match, ...port }) => ({ ...port, isMidimix: match });
+const ports = {
+  list: (options) => midi.list({ ...options, device }).map(asMidimix),
+  send: (bytes, options) => midi.send(bytes, { ...options, device }),
+};
 
 const BASE = path.join(__dirname, 'fixtures', 'base.midimix');
-const CLI = path.join(__dirname, '..', 'bin', 'midimixctl');
+const RIG = path.join(__dirname, '..', '..', '..', 'bin', 'rig');
 const AMIDI_LIST = `Dir Device    Name
 IO  hw:0,0,0  Other MIDI 1
 I   hw:1,0,0  MIDI Mix input only
@@ -35,7 +43,8 @@ beforeEach(() => {
   saved = { ...process.env };
   process.env.FAKE = dir;
   process.env.PATH = `${dir}${path.delimiter}${process.env.PATH}`;
-  process.env.MIDIMIX_PYTHON = at('python');
+  process.env.RIG_PYTHON = at('python');
+  process.env.RIG_DUMPS = at('dumps');
   fs.writeFileSync(at('ports'), `${AMIDI_LIST}\n`);
   fake('amidi', fakeAmidi);
   // Runs the remote command in a local shell, as sshd would.
@@ -95,7 +104,7 @@ test('no port, or more than one, sends nothing', () => {
 });
 
 test('cli: send forces command 0x64, ports marks MIDI Mix', () => {
-  const cli = (...args) => spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8' });
+  const cli = (...args) => spawnSync(process.execPath, [RIG, 'midimix', ...args], { encoding: 'utf8' });
 
   const result = cli('send', BASE, '--host', 'synth');
   assert.equal(result.status, 0, result.stderr);

@@ -1,0 +1,73 @@
+'use strict';
+// bin/rig and listening, with shell scripts standing in for amidi and ssh. No hardware.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+
+const RIG = path.join(__dirname, '..', 'bin', 'rig');
+const BASE = path.join(__dirname, '..', 'devices/midimix/test/fixtures/base.midimix');
+
+function setup(t, amidi) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rig-test-'));
+  t.after(() => fs.rmSync(dir, { recursive: true }));
+  const fake = (name, body) =>
+    fs.writeFileSync(path.join(dir, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+  fake('amidi', amidi);
+  // Runs the remote command (the last argument) in a local shell.
+  fake('ssh', 'for last; do :; done\nexec sh -c "$last"');
+  const env = {
+    ...process.env,
+    PATH: `${dir}${path.delimiter}${process.env.PATH}`,
+    RIG_DUMPS: path.join(dir, 'dumps'),
+  };
+  return {
+    current: path.join(dir, 'dumps', 'midimix', 'current.syx'),
+    rig: (...args) => spawnSync(process.execPath, [RIG, ...args], { env, encoding: 'utf8' }),
+  };
+}
+
+const listing = (line) => `if [ "$1" = -l ]; then echo "${line}"; fi`;
+
+test('devices: says whether each is connected', (t) => {
+  const there = setup(t, listing('IO  hw:1,0,0  MIDI Mix'));
+  assert.equal(there.rig('devices', '--host', 'synth').stdout, 'midimix  connected on synth\n');
+  const gone = setup(t, listing('IO  hw:1,0,0  Other'));
+  assert.equal(gone.rig('devices', '--host', 'synth').stdout, 'midimix  not connected\n');
+  const broken = setup(t, 'echo "no sound card" >&2; exit 1');
+  assert.match(broken.rig('devices', '--host', 'synth').stdout, /^midimix  unknown \(.*no sound/);
+});
+
+test('send: records the bytes as sent, and only after a successful send', (t) => {
+  const failing = setup(t, 'if [ "$1" = -l ]; then echo "IO  hw:1,0,0  MIDI Mix"; else exit 1; fi');
+  assert.equal(failing.rig('midimix', 'send', BASE, '--host', 'synth').status, 2);
+  assert.ok(!fs.existsSync(failing.current));
+
+  const working = setup(t, listing('IO  hw:1,0,0  MIDI Mix'));
+  const result = working.rig('midimix', 'send', BASE, '--host', 'synth');
+  assert.equal(result.status, 0, result.stderr);
+  const expected = fs.readFileSync(BASE);
+  expected[4] = 0x64;
+  assert.deepEqual(fs.readFileSync(working.current), expected);
+});
+
+test('listen: prints what the input port receives', (t) => {
+  const { rig } = setup(
+    t,
+    `if [ "$1" = -l ]; then
+  printf ' O  hw:1,0,0  MIDI Mix out\\nI   hw:2,0,0  MIDI Mix in\\n'
+else echo "$2: B0 10 7F"; fi`,
+  );
+  const result = rig('midimix', 'listen', '--host', 'synth');
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, 'hw:2,0,0: B0 10 7F\n');
+});
+
+test('unknown device or command exits 2', (t) => {
+  const { rig } = setup(t, 'exit 0');
+  assert.match(rig('nothing', 'check', BASE).stderr, /unknown device "nothing"/);
+  assert.equal(rig('nothing', 'check', BASE).status, 2);
+  assert.equal(rig('midimix', 'receive').status, 2);
+});

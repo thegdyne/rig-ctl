@@ -171,7 +171,7 @@ test('diff: names every changed control', () => {
 
 // CLI
 const cli = (cwd, ...args) =>
-  spawnSync(process.execPath, [path.join(__dirname, '..', 'bin', 'midimixctl'), ...args], {
+  spawnSync(process.execPath, [path.join(__dirname, '../../../bin/rig'), 'midimix', ...args], {
     cwd,
     encoding: 'utf8',
   });
