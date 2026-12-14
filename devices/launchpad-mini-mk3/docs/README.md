@@ -34,7 +34,7 @@ clears the LEDs and returns the Launchpad to Live mode. `--verbose` prints each 
 
 Seen on the hardware, macOS, 14 December 2026:
 
-- Side buttons and top button 2 send CC 127 on press and 0 on release, on channel 1.
+- Side buttons and top buttons 1 and 2 send CC 127 on press and 0 on release, on channel 1.
 - Pads send Note On on channel 1, velocity 127 on press and 0 on release.
 
 The driver reads any non-zero CC value as press and accepts any channel.
@@ -42,8 +42,9 @@ The driver reads any non-zero CC value as press and accepts any channel.
 ## Hardware check, macOS, 14 December 2026
 
 With `test.json`: side buttons 1-5 sent CC 20-24 and page 2 pads sent their notes, all on channel 10 of
-`rig launchpad`, each with its release. Top button 2 switched to page 2. Ctrl-C's signal returned the device to Live
-mode. Not yet checked on hardware: switching back with top button 1, and a note held across a page switch.
+`rig launchpad`, each with its release. Top buttons 2 and 1 switched pages. A pad held across a page switch kept its
+note on until it was let go. Ctrl-C's signal returned the device to Live mode. Not checked on hardware: pad notes 36 and
+99 (the corners), and top buttons 3-8.
 
 Quit Logic Pro, or anything else that drives the Launchpad, before `live`: it can take the device out of Programmer
 mode. (Seen once: the Launchpad reported a switch to Session layout while Logic was starting.)
