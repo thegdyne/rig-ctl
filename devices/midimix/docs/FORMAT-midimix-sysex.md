@@ -36,7 +36,7 @@ No checksum.
 - Type: `01` = CC, `00` = note. Confirmed: Mute 1 CC to NT changed offset 74 `01` to `00`.
 - Rec arm block confirmed: Rec Arm 1 number 56 to 100 changed offset 99 `38` to `64`.
 - Every control is verified on hardware, including the Solo-shifted mutes.
-- Bank L, Bank R and Solo are not in the data and are not configurable. They send notes 25, 26 and 27.
+- Bank L, Bank R and Solo are not in the data and are not configurable. They send notes 25, 26 and 27 respectively, on channel 1 with the base preset (checked with rig midimix listen).
 
 ## Fixtures
 
