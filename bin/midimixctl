@@ -1,0 +1,81 @@
+#!/usr/bin/env node
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const sysex = require('../lib/midimix-sysex.js');
+
+const USAGE = `usage:
+  midimixctl build <layout.json> [-o out.syx]   default output: out/<layout>.syx
+  midimixctl decode <file.syx|.midimix>         print as layout JSON
+  midimixctl diff <a> <b>                       exit 1 if different
+  midimixctl check <file>`;
+
+// Exit status: 0 ok, 1 "diff found differences" or "check failed", 2 anything else.
+class Failure extends Error {}
+
+const fail = (message) => {
+  throw new Failure(message);
+};
+const prefixed = (file, errors) => errors.map((e) => `${file}: ${e}`).join('\n');
+
+function readMessage(file) {
+  const bytes = fs.readFileSync(file);
+  const errors = sysex.check(bytes);
+  if (errors.length) fail(prefixed(file, errors));
+  return bytes;
+}
+
+function build(args) {
+  const [input, flag, output] = args;
+  if (!(args.length === 1 || (args.length === 3 && flag === '-o'))) fail(USAGE);
+
+  let layout;
+  try {
+    layout = JSON.parse(fs.readFileSync(input, 'utf8'));
+  } catch (error) {
+    fail(`${input}: ${error.message}`);
+  }
+  const errors = sysex.validate(layout);
+  if (errors.length) fail(prefixed(input, errors));
+
+  const target = output ?? path.join('out', `${path.basename(input, '.json')}.syx`);
+  if (path.resolve(target) === path.resolve(input)) fail(`${target}: output would overwrite the layout`);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, sysex.encode(layout));
+  console.log(`wrote ${target} (${sysex.LENGTH} bytes)`);
+}
+
+const commands = {
+  build,
+  decode(args) {
+    if (args.length !== 1) fail(USAGE);
+    console.log(JSON.stringify(sysex.decode(readMessage(args[0])), null, 2));
+  },
+  diff(args) {
+    if (args.length !== 2) fail(USAGE);
+    const lines = sysex.diff(readMessage(args[0]), readMessage(args[1]));
+    for (const line of lines) console.log(line);
+    if (lines.length) process.exitCode = 1;
+  },
+  check(args) {
+    if (args.length !== 1) fail(USAGE);
+    const errors = sysex.check(fs.readFileSync(args[0]));
+    if (errors.length) {
+      console.error(prefixed(args[0], errors));
+      process.exitCode = 1;
+    } else {
+      console.log(`${args[0]}: ok`);
+    }
+  },
+};
+
+const [command, ...args] = process.argv.slice(2);
+try {
+  if (!Object.hasOwn(commands, command ?? '')) fail(USAGE);
+  commands[command](args);
+} catch (error) {
+  // Failures and file system errors are expected; anything else is a bug.
+  if (!(error instanceof Failure) && !error.code) throw error;
+  console.error(error.message);
+  process.exitCode = 2;
+}
