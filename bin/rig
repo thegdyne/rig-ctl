@@ -16,11 +16,18 @@ const USAGE = `usage:
   rig <device> check <file>
   rig <device> send <file> [--port <port>] [--host <ssh host>]
       also copies what was sent to dumps/<device>/current.syx
+  rig <device> receive [-o file] [--port <port>] [--host <ssh host>] [--timeout <s>]
+      waits for a dump started on the device; saves current.syx and a dated copy
   rig <device> listen [--port <port>] [--host <ssh host>]
-  rig <device> ports [--host <ssh host>]`;
+  rig <device> ports [--host <ssh host>]
 
-// RIG_DUMPS lets tests send without touching the real record of what is on a device.
+rig uc4 build, decode, diff, check, get, send and from-map take uc4ctl's arguments;
+send needs --yes (without it, the diff is shown and nothing is sent).`;
+
+// RIG_DUMPS and RIG_OUT let tests run without touching the real record of what is on a
+// device.
 const DUMPS = process.env.RIG_DUMPS || path.join(__dirname, '..', 'dumps');
+const OUT = process.env.RIG_OUT || path.join(__dirname, '..', 'out');
 
 // Exit status: 0 ok, 1 "diff found differences" or "check failed", 2 anything else.
 class Failure extends Error {}
@@ -124,6 +131,43 @@ const commands = {
     fs.writeFileSync(current, bytes);
   },
 
+  async receive(device, args) {
+    const { values } = parseArgs({
+      args,
+      options: {
+        output: { type: 'string', short: 'o' },
+        port: { type: 'string' },
+        host: { type: 'string' },
+        local: { type: 'boolean' },
+        timeout: { type: 'string', default: '120' },
+      },
+    });
+    if (!device.dumpLength) fail(`${device.id} has no dump to receive`);
+    const timeoutSec = Number(values.timeout);
+    if (!(timeoutSec > 0)) fail('--timeout must be a number of seconds');
+
+    const result = await midi.receive({
+      device,
+      port: values.port,
+      host: values.local ? undefined : values.host,
+      timeoutSec,
+      file: values.output ?? path.join(DUMPS, device.id, 'current.syx'),
+      rejectDir: OUT,
+      onReady: () =>
+        console.log(`listening for ${timeoutSec}s: start the dump on the device now`),
+      onOther: (message) => console.log(`ignored a ${message.length}-byte SysEx message`),
+    });
+    const { bytes, file, dated, previous } = result;
+    console.log(`saved ${file} and ${dated} (${bytes.length} bytes, check ok)`);
+    if (!previous) return;
+    if (device.check(previous).length) {
+      console.log(`the previous ${file} did not pass check; not compared`);
+      return;
+    }
+    const count = device.diff(previous, bytes).length;
+    console.log(`${count || 'no'} difference${count === 1 ? '' : 's'} vs the previous ${file}`);
+  },
+
   listen(device, args) {
     const { values } = portArgs(args);
     const { port, child } = midi.listen({ ...values, device });
@@ -163,18 +207,29 @@ function listDevices(args) {
   }
 }
 
-const [first, command, ...args] = process.argv.slice(2);
-try {
+async function main([first, command, ...args]) {
   if (first === 'devices') {
     listDevices(process.argv.slice(3));
+    return;
+  }
+  if (first === undefined) fail(USAGE);
+  const device = devices.load(first);
+  const own = device.commands ?? {};
+  if (Object.hasOwn(own, command ?? '')) {
+    process.exitCode = await own[command](args, { dumps: DUMPS });
   } else {
     if (!Object.hasOwn(commands, command ?? '')) fail(USAGE);
-    commands[command](devices.load(first), args);
+    await commands[command](device, args);
   }
-} catch (error) {
+}
+
+main(process.argv.slice(2)).catch((error) => {
   // Failures, port errors and system errors are expected; anything else is a bug.
   const expected = [Failure, devices.DeviceError, midi.PortError].some((t) => error instanceof t);
-  if (!expected && !error.code) throw error;
-  console.error(error.message);
+  if (!expected && !error.code) {
+    console.error(error);
+  } else {
+    console.error(error.message);
+  }
   process.exitCode = 2;
-}
+});

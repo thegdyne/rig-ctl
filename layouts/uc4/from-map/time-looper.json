@@ -1,0 +1,91 @@
+{
+  "map": "time-looper/midi/midi-map.json",
+  "groups": {
+    "1": {
+      "name": "PLAY",
+      "encoders": {
+        "1": "wet_time",
+        "2": "wet_modify",
+        "3": "input_trim",
+        "4": "clock",
+        "5": "loop_length",
+        "6": "loop_modify",
+        "7": "loop_fade",
+        "8": "mix"
+      },
+      "push": {
+        "1": "wet_mode",
+        "2": "routing",
+        "4": "smooth",
+        "5": "loop_mode"
+      }
+    },
+    "2": {
+      "name": "SHPE",
+      "encoders": {
+        "1": "tone",
+        "2": "level_balance",
+        "3": "direct_loop",
+        "4": "stereo_width",
+        "5": "ramp_speed",
+        "6": "ramp_shape",
+        "8": "output_gain"
+      },
+      "push": {
+        "4": "spread_solo",
+        "5": "ramp_clock",
+        "6": "ramp_mix",
+        "7": "ramp_sweep_top",
+        "8": "reset_all"
+      }
+    },
+    "3": {
+      "name": "rEUb",
+      "faders": {
+        "1": "reverb_size",
+        "2": "reverb_decay",
+        "3": "reverb_predelay",
+        "4": "reverb_high_cut",
+        "5": "reverb_diffusion",
+        "6": "reverb_type",
+        "7": "reverb_algo",
+        "8": "fade_floor"
+      },
+      "fader9": "level_balance",
+      "green": {
+        "1": "wet_on",
+        "2": "wet_freeze",
+        "3": "loop_on",
+        "4": "loop_overdub",
+        "5": "loop_no_dub",
+        "6": "trails",
+        "7": "loop_half",
+        "8": "reverb_reset"
+      }
+    },
+    "4": {
+      "name": "COrE",
+      "faders": {
+        "1": "wet_time",
+        "2": "wet_modify",
+        "3": "input_trim",
+        "4": "clock",
+        "5": "loop_length",
+        "6": "loop_modify",
+        "7": "loop_fade",
+        "8": "mix"
+      },
+      "fader9": "level_balance",
+      "green": {
+        "1": "wet_on",
+        "2": "wet_freeze",
+        "3": "loop_on",
+        "4": "loop_overdub",
+        "5": "loop_no_dub",
+        "6": "spread",
+        "7": "dry_kill",
+        "8": "smooth"
+      }
+    }
+  }
+}

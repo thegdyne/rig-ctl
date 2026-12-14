@@ -1,0 +1,30 @@
+{
+  "setup": 16,
+  "label": "Bitwig",
+  "groups": {
+    "1": {
+      "encoders": {
+        "1": { "channel": 16, "type": "CCAb", "cc": 40 },
+        "2": { "channel": 16, "type": "CCAb", "cc": 41 },
+        "3": { "channel": 16, "type": "CCAb", "cc": 42 },
+        "4": { "channel": 16, "type": "CCAb", "cc": 43 },
+        "5": { "channel": 16, "type": "CCAb", "cc": 44 },
+        "6": { "channel": 16, "type": "CCAb", "cc": 45 },
+        "7": { "channel": 16, "type": "CCAb", "cc": 46 },
+        "8": { "channel": 16, "type": "CCAb", "cc": 47 }
+      }
+    },
+    "2": {
+      "encoders": {
+        "1": { "channel": 16, "type": "CCAb", "cc": 48 },
+        "2": { "channel": 16, "type": "CCAb", "cc": 49 },
+        "3": { "channel": 16, "type": "CCAb", "cc": 50 },
+        "4": { "channel": 16, "type": "CCAb", "cc": 51 },
+        "5": { "channel": 16, "type": "CCAb", "cc": 52 },
+        "6": { "channel": 16, "type": "CCAb", "cc": 53 },
+        "7": { "channel": 16, "type": "CCAb", "cc": 54 },
+        "8": { "channel": 16, "type": "CCAb", "cc": 55 }
+      }
+    }
+  }
+}

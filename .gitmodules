@@ -1,0 +1,4 @@
+[submodule "vendor/uc4-sysex-editor"]
+	path = vendor/uc4-sysex-editor
+	url = https://github.com/thegdyne/uc4-sysex-editor.git
+	branch = main
