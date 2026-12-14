@@ -15,7 +15,7 @@ const FIXTURES = ['base', 'a-k1-ch2', 'b-m1-type', 'c-r1-num'];
 // 1. Round trip
 for (const name of FIXTURES) {
   test(`round trip: ${name}`, () => {
-    assert.deepEqual(sysex.encode(sysex.decode(read(name))), read(name));
+    assert.deepEqual(sysex.encode(sysex.decode(read(name)), sysex.CMD_FILE), read(name));
   });
 }
 
@@ -40,12 +40,13 @@ test('decode: base matches the values in the format doc', () => {
 // 2. One edit at a time, cumulative
 test('one edit: each change to base gives the next fixture exactly', () => {
   const layout = base();
+  const encode = () => sysex.encode(layout, sysex.CMD_FILE);
   layout.strips[1].k1.channel = 2;
-  assert.deepEqual(sysex.encode(layout), read('a-k1-ch2'));
+  assert.deepEqual(encode(), read('a-k1-ch2'));
   layout.strips[1].mute.type = 'note';
-  assert.deepEqual(sysex.encode(layout), read('b-m1-type'));
+  assert.deepEqual(encode(), read('b-m1-type'));
   layout.strips[1].rec.number = 100;
-  assert.deepEqual(sysex.encode(layout), read('c-r1-num'));
+  assert.deepEqual(encode(), read('c-r1-num'));
 });
 
 // 3. Addressing
@@ -122,6 +123,27 @@ test('rule 6: label is optional metadata and is not sent', () => {
   rejects((l) => (l.label = 1), 'layout: label must be a string');
 });
 
+// Command byte
+test('command: 0x64 by default, 0x67 for files, only byte 4 differs', () => {
+  const device = sysex.encode(base());
+  const file = sysex.encode(base(), sysex.CMD_FILE);
+  assert.equal(device[4], 0x64);
+  assert.deepEqual(file, read('base'));
+  assert.deepEqual([...device.keys()].filter((i) => device[i] !== file[i]), [4]);
+});
+
+test('command: check, decode and diff accept both, diff ignores it', () => {
+  const file = read('c-r1-num');
+  const device = sysex.toDevice(file);
+  assert.equal(file[4], 0x67, 'toDevice must not change its input');
+  assert.equal(device[4], 0x64);
+  assert.deepEqual(sysex.check(device), []);
+  assert.deepEqual(sysex.check(file), []);
+  assert.deepEqual(sysex.decode(device), sysex.decode(file));
+  assert.deepEqual(sysex.diff(file, device), []);
+  assert.deepEqual(sysex.diff(sysex.toDevice(read('base')), file), sysex.diff(read('base'), file));
+});
+
 // Message checks and diff
 test('check: rejects bad length, header, terminator and data values', () => {
   const broken = (offset, byte) => {
@@ -131,6 +153,7 @@ test('check: rejects bad length, header, terminator and data values', () => {
   };
   assert.deepEqual(sysex.check(read('base').subarray(0, 145)), ['length is 145, expected 146']);
   assert.deepEqual(broken(3, 0x32), ['header byte 3 is 32, expected 31']);
+  assert.deepEqual(broken(4, 0x65), ['header byte 4 is 65, expected 64 or 67']);
   assert.deepEqual(broken(145, 0), ['last byte is 00, expected F7']);
   assert.deepEqual(broken(7, 16), ['S1 k1: channel byte at offset 7 is 10, out of range']);
   assert.deepEqual(broken(74, 2), ['S1 mute: type byte at offset 74 is 02, out of range']);
@@ -163,8 +186,15 @@ test('cli: decode, build, check and diff', (t) => {
 
   const built = cli(dir, 'build', 'mine.json');
   assert.equal(built.status, 0, built.stderr);
-  assert.deepEqual(fs.readFileSync(path.join(dir, 'out', 'mine.syx')), read('c-r1-num'));
+  const syx = fs.readFileSync(path.join(dir, 'out', 'mine.syx'));
+  assert.deepEqual(syx, sysex.toDevice(read('c-r1-num')));
   assert.equal(cli(dir, 'check', 'out/mine.syx').status, 0);
+
+  assert.equal(cli(dir, 'build', 'mine.json', '--file').status, 0);
+  assert.deepEqual(fs.readFileSync(path.join(dir, 'out', 'mine.midimix')), read('c-r1-num'));
+  assert.equal(cli(dir, 'build', '--file', 'mine.json', '-o', 'other.midimix').status, 0);
+  assert.deepEqual(fs.readFileSync(path.join(dir, 'other.midimix')), read('c-r1-num'));
+  assert.equal(cli(dir, 'diff', 'out/mine.syx', 'out/mine.midimix').status, 0);
 
   assert.equal(cli(dir, 'diff', 'out/mine.syx', fixture('c-r1-num')).status, 0);
   const different = cli(dir, 'diff', fixture('b-m1-type'), 'out/mine.syx');
@@ -189,4 +219,5 @@ test('cli: failures write nothing and exit non-zero', (t) => {
   assert.equal(cli(dir, 'diff', 'short.syx', fixture('base')).status, 2);
   assert.equal(cli(dir, 'decode', 'absent.syx').status, 2);
   assert.equal(cli(dir, 'send', 'short.syx').status, 2);
+  assert.equal(cli(dir, 'build', 'bad.json', '--fil').status, 2);
 });
