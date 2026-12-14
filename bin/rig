@@ -22,7 +22,10 @@ const USAGE = `usage:
   rig <device> ports [--host <ssh host>]
 
 rig uc4 build, decode, diff, check, get, send and from-map take uc4ctl's arguments;
-send needs --yes (without it, the diff is shown and nothing is sent).`;
+send needs --yes (without it, the diff is shown and nothing is sent).
+
+rig launchpad-mini-mk3 live <layout.json> [--verbose]
+      runs the layout on the Launchpad until Ctrl-C; MIDI out on "rig launchpad"`;
 
 // RIG_DUMPS and RIG_OUT let tests run without touching the real record of what is on a
 // device.

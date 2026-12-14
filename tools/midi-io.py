@@ -1,17 +1,27 @@
-"""macOS MIDI for lib/midi-io.js. Needs mido and python-rtmidi.
+"""MIDI for lib/midi-io.js: everything on macOS, and stream on Linux too (mido over
+ALSA). Needs mido and python-rtmidi.
 
 usage: midi-io.py list                        output port names
        midi-io.py inputs                      input port names
        midi-io.py send <port name> <file.syx>
        midi-io.py listen <port name>          print messages as hex until interrupted
        midi-io.py receive <port name>         like listen, SysEx only; "ready" on stderr
+       midi-io.py stream <in port> <out port> <virtual port name>
+                                              two-way, JSON lines, until stdin ends
+
+stream writes {"ready": true}, then {"from": "device", "data": "<hex>"} for each
+message received. It reads {"to": "device" or "virtual", "data": "<hex>"}; with
+"at_exit": true the message is held and sent to the device when stdin ends.
 
 A SysEx file over PACED_FROM bytes is sent with CoreMIDI's MIDISendSysex, which
 paces it at MIDI wire speed (3125 bytes/s unless the device says otherwise) and
 reports when it has all gone.
 """
 import ctypes
+import json
+import signal
 import sys
+import threading
 import time
 
 try:
@@ -93,6 +103,39 @@ def send_paced(name, data):
     time.sleep(0.5)  # let the driver finish before the process exits
 
 
+def stream(in_name, out_name, virtual_name):
+    # The parent decides when to stop, by closing stdin.
+    for number in (signal.SIGINT, signal.SIGHUP):
+        signal.signal(number, signal.SIG_IGN)
+    lock = threading.Lock()
+
+    def emit(line):
+        with lock:
+            print(json.dumps(line), flush=True)
+
+    def received(message):
+        emit({"from": "device", "data": bytes(message.bytes()).hex()})
+
+    at_exit = []
+    with mido.open_output(out_name) as device, \
+            mido.open_output(virtual_name, virtual=True) as virtual, \
+            mido.open_input(in_name, callback=received):
+        ports = {"device": device, "virtual": virtual}
+        emit({"ready": True})
+        try:
+            for line in sys.stdin:
+                request = json.loads(line)
+                message = mido.Message.from_bytes(bytes.fromhex(request["data"]))
+                if request.get("at_exit"):
+                    at_exit.append(message)
+                else:
+                    ports[request["to"]].send(message)
+        finally:
+            for message in at_exit:
+                device.send(message)
+            time.sleep(0.5)  # let CoreMIDI finish before the ports close
+
+
 def main(args):
     if args == ["list"]:
         for name in mido.get_output_names():
@@ -124,6 +167,8 @@ def main(args):
             for message in port:
                 if message.type == "sysex":
                     print(message.hex(), flush=True)
+    elif len(args) == 4 and args[0] == "stream":
+        stream(*args[1:])
     else:
         sys.exit(__doc__)
 

@@ -33,11 +33,11 @@ const listing = (line) => `if [ "$1" = -l ]; then echo "${line}"; fi`;
 
 test('devices: says whether each is connected', (t) => {
   const there = setup(t, listing('IO  hw:1,0,0  MIDI Mix'));
-  assert.equal(there.rig('devices', '--host', 'synth').stdout, 'midimix  connected on synth\nuc4  not connected\n');
+  assert.equal(there.rig('devices', '--host', 'synth').stdout, 'launchpad-mini-mk3  not connected\nmidimix  connected on synth\nuc4  not connected\n');
   const gone = setup(t, listing('IO  hw:1,0,0  Other'));
-  assert.equal(gone.rig('devices', '--host', 'synth').stdout, 'midimix  not connected\nuc4  not connected\n');
+  assert.equal(gone.rig('devices', '--host', 'synth').stdout, 'launchpad-mini-mk3  not connected\nmidimix  not connected\nuc4  not connected\n');
   const broken = setup(t, 'echo "no sound card" >&2; exit 1');
-  assert.match(broken.rig('devices', '--host', 'synth').stdout, /^midimix  unknown \(.*no sound.*\nuc4  unknown/);
+  assert.match(broken.rig('devices', '--host', 'synth').stdout, /^launchpad-mini-mk3  unknown \(.*no sound.*\nmidimix  unknown \(.*\nuc4  unknown/);
 });
 
 test('send: records the bytes as sent, and only after a successful send', (t) => {

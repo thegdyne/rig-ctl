@@ -2,3 +2,6 @@ out/
 node_modules/
 .DS_Store
 __pycache__/
+# Vendor documents are downloaded, never committed; only the README saying where from.
+devices/*/docs/vendor/*
+!devices/*/docs/vendor/README.md

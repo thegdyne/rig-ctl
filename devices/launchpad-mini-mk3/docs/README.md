@@ -1,0 +1,41 @@
+# Launchpad Mini [MK3] under rig-ctl
+
+Live Programmer mode, written from Novation's guide only (`vendor/README.md`). Custom modes are not done.
+
+    rig launchpad-mini-mk3 live layouts/launchpad-mini-mk3/test.json [--verbose]
+
+MIDI goes out on a virtual port named `rig launchpad`; pick it as an input in the DAW. Ctrl-C releases held notes,
+clears the LEDs and returns the Launchpad to Live mode. `--verbose` prints each message sent.
+
+## Layout
+
+    { "pages": [ { "name": "notes",
+                   "pads": { "11": { "colour": 5, "action": { "note": 36, "channel": 10 } } },
+                   "top":  [ { "colour": 21, "action": { "page": "notes" } } ],
+                   "side": [ null, { "colour": { "pulse": 37 }, "action": { "cc": 20, "channel": 1 } } ],
+                   "logo": { "colour": 3 } } ] }
+
+- Pads are numbered row then column, row 1 at the bottom: `11` bottom left, `88` top right (guide p.10).
+- `top` runs left to right, `side` top to bottom; `null` leaves a button dark.
+- Colour: palette entry 0-127 (p.11), `{"rgb":[r,g,b]}` 0-127, `{"pulse":n}`, `{"flash":n,"alt":n}` (p.12, p.14).
+- Action: `note` (on while held, `velocity` default 127), `cc` (`value` default 127 on press, `off` default 0 on
+  release), or `page` (a page name, or number from 1).
+
+`build` writes one LED message per page. It carries colours only, so `decode` gives a layout without actions.
+
+## Ports and platforms
+
+- The device has a DAW and a MIDI interface (p.6); only the MIDI one is used.
+- Live mode runs `tools/midi-io.py stream` (mido and python-rtmidi) as a child process, on macOS over CoreMIDI and on
+  Linux over ALSA. `amidi` is not used here: it cannot make a virtual port. Linux is untested.
+- `--host` is not supported for `live`: run it on the machine the Launchpad is plugged into.
+
+## Not stated by the guide
+
+- The values button CCs send. 0 is read as release, anything else as press.
+- The MIDI channel of pad and button messages. Any channel is accepted.
+
+## Fixtures
+
+`test/fixtures/guide-p14-led-example.syx` is the example message on p.14, typed from the guide. It is not a capture
+from hardware: the device cannot send its LED state back.
