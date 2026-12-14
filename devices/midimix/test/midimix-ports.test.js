@@ -57,7 +57,10 @@ if [ "$2" = list ]; then printf 'IAC Bus 1\\nMIDI Mix\\n'; else cp "$4" "$FAKE/s
 });
 
 afterEach(() => {
-  process.env = saved;
+  // Restore in place: assigning a new object to process.env stops later PATH changes
+  // from reaching command lookup on Linux.
+  for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
+  Object.assign(process.env, saved);
   fs.rmSync(dir, { recursive: true });
 });
 
