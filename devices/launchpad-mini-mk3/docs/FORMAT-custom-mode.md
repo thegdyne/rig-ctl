@@ -30,3 +30,6 @@ Derived from Novation Components WebMIDI captures saved in `test/fixtures/custom
 | +6 | `40` or `00` | Global flag (`40` = Global, `00` = explicit channel) | `05` (`40`), `06` (`00`), `09` (`00`) |
 | +7..+8 | `00 00` | Reserved (rejected if non-zero) | All fixtures |
 | +9 | `00`..`7f` | MIDI note number (`40` → `41` in `04` → `05`) | `04` → `05` |
+
+## Fixture slot note
+- `custom-04-user.syx` through `custom-07-colour.syx` were captured while uploading to slot 1 (`0x04` = `drums`), so they decode as `slot: "drums"`. Filenames are kept as captured.

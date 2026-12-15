@@ -57,3 +57,8 @@ from hardware: the device cannot send its LED state back.
 ## Custom Modes
 
 Custom mode SysEx messages (`F0 00 20 29 02 0D 20 00 ...`) are parsed, validated, and built via `lib/custom-mode.js` and routed through `index.js` alongside live Programmer-mode layouts. Captured fixtures live in `test/fixtures/custom-*.syx` and are covered by `test/custom-mode.test.js`.
+
+## Hardware check (2026-12-15)
+- **Sent:** `layouts/launchpad-mini-mk3/custom-user.json` (`slot: "user"`, `name: "Rig Test User"`, pad 0 Note 60 / Ch 1 / colour 5, pad 1 Note 62 / Ch 2 / colour 21) built to SysEx and sent via `./bin/rig launchpad-mini-mk3 send`, recorded in `dumps/launchpad-mini-mk3/current.syx`.
+- **Observed (hardware):** `rig launchpad-mini-mk3 listen` received `90 3C` (pad 0) and `91 3E` (pad 1) on the User slot.
+- **Observed (Components):** Readback showed `Rig Test User`, pad 0 as C3 / Channel 1 / red, and pad 1 as D3 / Channel 2 / green. Leaving the final tail byte at `0x43` after renaming did not affect upload or readback.
