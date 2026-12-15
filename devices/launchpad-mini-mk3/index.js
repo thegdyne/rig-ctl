@@ -1,8 +1,5 @@
 'use strict';
 // Novation Launchpad Mini [MK3] behind the device contract (lib/device.js).
-//
-// Live Programmer-mode layouts use pages and LED command 03h; custom mode
-// layouts use a "custom" object and SysEx prefix F0 00 20 29 02 0D 20 00.
 const fs = require('node:fs');
 const path = require('node:path');
 const { parseArgs } = require('node:util');
@@ -80,10 +77,13 @@ function validate(layout) {
 }
 
 function decode(input) {
+  const errors = check(input);
+  if (errors.length) throw new Error(errors.join('; '));
   const { messages } = split(input);
   if (messages.length && messages.every(isCustomMessage)) {
-    const errors = check(input);
-    if (errors.length) throw new Error(errors.join('; '));
+    if (messages.length > 1) {
+      throw new Error('custom-mode: expected a single custom mode SysEx message');
+    }
     return customMode.parseCustomMode(messages[0]);
   }
   return layouts.fromColours(pairs(input));
@@ -113,24 +113,40 @@ const ledName = (index) => {
   return index === protocol.LOGO ? 'logo' : `pad ${index}`;
 };
 
+function diffCustom(a, b) {
+  const decA = decode(a).custom;
+  const decB = decode(b).custom;
+  const lines = [];
+  if (decA.slot !== decB.slot) {
+    lines.push(`slot: ${decA.slot} -> ${decB.slot}`);
+  }
+  if (decA.name !== decB.name) {
+    lines.push(`name: "${decA.name}" -> "${decB.name}"`);
+  }
+  for (let i = 0; i < decA.pads.length; i += 1) {
+    const pA = decA.pads[i];
+    const pB = decB.pads[i];
+    if (pA.note !== pB.note) {
+      lines.push(`pad ${i}: note ${pA.note} -> ${pB.note}`);
+    }
+    if (pA.channel !== pB.channel) {
+      lines.push(`pad ${i}: channel ${pA.channel} -> ${pB.channel}`);
+    }
+    if (pA.colour !== pB.colour) {
+      lines.push(`pad ${i}: colour ${pA.colour} -> ${pB.colour}`);
+    }
+  }
+  if (Buffer.from(decA.tail).compare(Buffer.from(decB.tail)) !== 0) {
+    lines.push('tail changed');
+  }
+  return lines;
+}
+
 /** Colour differences; an LED a message does not mention counts as off. */
 function diff(a, b) {
   const [msgsA, msgsB] = [split(a).messages, split(b).messages];
   if (msgsA.some(isCustomMessage) || msgsB.some(isCustomMessage)) {
-    const [decA, decB] = [decode(a), decode(b)];
-    const lines = [];
-    if (decA.custom.slot !== decB.custom.slot) {
-      lines.push(`slot: ${decA.custom.slot} -> ${decB.custom.slot}`);
-    }
-    if (decA.custom.name !== decB.custom.name) {
-      lines.push(`name: "${decA.custom.name}" -> "${decB.custom.name}"`);
-    }
-    const lenA = decA.custom.raw ? decA.custom.raw.length : 0;
-    const lenB = decB.custom.raw ? decB.custom.raw.length : 0;
-    if (lenA !== lenB && !lines.length) {
-      lines.push(`payload length: ${lenA} -> ${lenB}`);
-    }
-    return lines;
+    return diffCustom(a, b);
   }
   const [before, after] = [pairs(a), pairs(b)];
   const lines = [];

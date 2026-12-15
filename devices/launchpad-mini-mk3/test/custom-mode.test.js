@@ -15,19 +15,38 @@ describe('launchpad-mini-mk3 custom modes', () => {
       const raw = fs.readFileSync(path.join(FIXTURES, file));
       assert.deepEqual(device.check(raw), []);
       const decoded = device.decode(raw);
+      assert.equal(decoded.custom.pads.length, 64);
       const rebuilt = Buffer.concat(device.build(decoded));
       assert.deepEqual(rebuilt, raw);
     }
   });
 
-  it('diffs slot change from user to keys', () => {
-    const userSyx = fs.readFileSync(path.join(FIXTURES, 'custom-07-colour.syx'));
+  it('diffs note, channel, colour, and slot changes per pad', () => {
+    const userSyx = fs.readFileSync(path.join(FIXTURES, 'custom-04-user.syx'));
+    const noteSyx = fs.readFileSync(path.join(FIXTURES, 'custom-05-note.syx'));
+    const chanSyx = fs.readFileSync(path.join(FIXTURES, 'custom-06-chan.syx'));
+    const colourSyx = fs.readFileSync(path.join(FIXTURES, 'custom-07-colour.syx'));
     const keysSyx = fs.readFileSync(path.join(FIXTURES, 'custom-08-keys.syx'));
-    assert.deepEqual(device.diff(userSyx, keysSyx), ['slot: user -> keys']);
+
+    assert.ok(device.diff(userSyx, noteSyx).includes('pad 0: note 64 -> 65'));
+    assert.ok(device.diff(noteSyx, chanSyx).includes('pad 0: channel global -> 2'));
+    assert.ok(device.diff(chanSyx, colourSyx).includes('pad 0: colour 0 -> 108'));
+    assert.deepEqual(device.diff(colourSyx, keysSyx), ['slot: user -> keys']);
   });
 
-  it('reports invalid custom layout fields', () => {
-    assert.ok(device.validate({ custom: { slot: 'invalid' } }).length > 0);
-    assert.ok(device.validate({ custom: { slot: 'user', name: 123 } }).length > 0);
+  it('refuses incomplete custom layouts and invalid raw bytes', () => {
+    assert.ok(device.validate({ custom: { slot: 'user', name: 'Breaks' } }).length > 0);
+    assert.throws(() => device.build({ custom: { slot: 'user', name: 'Breaks' } }));
+    assert.ok(device.validate({ custom: { raw: [999, 'x'] } }).length > 0);
+    assert.ok(device.check(Buffer.from('f0002029020d200045400420024142f7', 'hex')).length > 0);
+  });
+
+  it('applies name edits on decoded layouts and rejects multi-message custom decode', () => {
+    const syx = fs.readFileSync(path.join(FIXTURES, 'custom-05-note.syx'));
+    const decoded = device.decode(syx);
+    decoded.custom.name = 'Renamed Mode';
+    const rebuilt = Buffer.concat(device.build(decoded));
+    assert.equal(device.decode(rebuilt).custom.name, 'Renamed Mode');
+    assert.throws(() => device.decode(Buffer.concat([syx, syx])));
   });
 });
