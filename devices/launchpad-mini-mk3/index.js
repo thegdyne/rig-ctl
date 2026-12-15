@@ -6,7 +6,7 @@ const { parseArgs } = require('node:util');
 const midi = require('../../lib/midi-io.js');
 const protocol = require('./lib/protocol.js');
 const layouts = require('./lib/layout.js');
-const customMode = require('./lib/custom-mode');
+const customMode = require('./lib/custom-mode.js');
 const { indexToPos } = customMode;
 const { createLive } = require('./lib/live.js');
 
