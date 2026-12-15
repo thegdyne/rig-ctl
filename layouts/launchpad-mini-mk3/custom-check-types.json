@@ -2,7 +2,7 @@
   "custom": {
     "slot": "user",
     "name": "Rig Type Check",
-    "onColour": 5,
+    "onColour": 45,
     "faderOrientation": "vertical",
     "faders": [
       { "index": 7, "cc": 30, "channel": 1, "colour": 45, "bipolar": true }

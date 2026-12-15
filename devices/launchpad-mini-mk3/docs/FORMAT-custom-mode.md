@@ -48,3 +48,8 @@ Each record starts with `0x40 + payloadLen`, followed by `<index>`:
 * `04`: `0x42`, bit 0 = host LEDs (`hostLeds`). `0x43` (factory User mode) leaves the pads dark for a DAW to light; `0x42` lights each pad in its own colour. Hardware check 2026-12-15: the same layout was dark with `43` and lit with `42`.
 
 *Note:* A CC toggle with `on === off` is byte-for-byte identical to a CC trigger and decodes as `trigger`.
+
+## LED behaviour (hardware check 2026-12-15)
+* Note pads show their own colour at rest and `onColour` while pressed or toggled on. Every pad with the same note lights with them, including notes held from another mode.
+* CC trigger and PC pads show `onColour` at rest and when pressed; their own colour byte has no visible effect. CC momentary and toggle not checked.
+* `hostLeds: true` (footer byte 15 bit 0) leaves all pads dark for the host to light.
