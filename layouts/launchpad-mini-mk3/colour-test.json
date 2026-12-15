@@ -1,0 +1,11 @@
+{
+  "custom": {
+    "slot": "drums",
+    "name": "Colour Test",
+    "pads": {
+      "81": { "note": 60, "colour": 5 },
+      "82": { "note": 62, "channel": 1, "colour": 21 },
+      "83": { "note": 64, "colour": 13 }
+    }
+  }
+}

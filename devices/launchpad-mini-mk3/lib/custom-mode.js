@@ -28,7 +28,9 @@ const PREAMBLE = [0x21, 0x01, 0x00];
 const FOOTER_LEN = 16;
 const FOOTER_MID_CONST = [0x02, 0x00, 0x06, 0x00, 0x07, 0x00, 0x08, 0x00];
 const DEFAULT_ON_COLOUR = 0x15;
-const DEFAULT_FOOTER_BYTE15 = 0x43;
+// Footer byte 15: 0x42, bit 0 set = LEDs left to the host (factory User mode, 0x43).
+// With it set, pads stay dark on the device (hardware check 2026-12-15).
+const FOOTER_BYTE15_BASE = 0x42;
 
 const SLOT_TO_BYTE = { drums: 0x04, keys: 0x05, user: 0x06 };
 const BYTE_TO_SLOT = { 0x04: 'drums', 0x05: 'keys', 0x06: 'user' };
@@ -264,6 +266,9 @@ function parseCustomMode(message) {
   if (footer[14] !== 0x04) {
     throw new Error(`custom-mode: unexpected footer key at offset 14 (0x${footer[14].toString(16)})`);
   }
+  if ((footer[15] & ~0x01) !== FOOTER_BYTE15_BASE) {
+    throw new Error(`custom-mode: unexpected footer byte 15 (0x${footer[15].toString(16)})`);
+  }
 
   return {
     custom: {
@@ -271,7 +276,7 @@ function parseCustomMode(message) {
       name,
       onColour: footer[1],
       faderOrientation: footer[13] === 0x01 ? 'vertical' : 'horizontal',
-      footerByte15: footer[15],
+      hostLeds: Boolean(footer[15] & 0x01),
       pads,
       faders,
     },
@@ -373,11 +378,11 @@ function validateCustomLayout(layout) {
   for (const key of Object.keys(layout)) {
     if (key !== 'custom') errors.push(`${key}: unknown top-level key`);
   }
-  const allowedCustom = new Set(['slot', 'name', 'onColour', 'faderOrientation', 'footerByte15', 'pads', 'faders']);
+  const allowedCustom = new Set(['slot', 'name', 'onColour', 'faderOrientation', 'hostLeds', 'pads', 'faders']);
   for (const key of Object.keys(layout.custom)) {
     if (!allowedCustom.has(key)) errors.push(`custom.${key}: unknown field`);
   }
-  const { slot, name, onColour, faderOrientation, footerByte15, pads, faders } = layout.custom;
+  const { slot, name, onColour, faderOrientation, hostLeds, pads, faders } = layout.custom;
   if (!['drums', 'keys', 'user'].includes(slot)) {
     errors.push(`custom.slot: must be "drums", "keys", or "user", got ${JSON.stringify(slot)}`);
   }
@@ -398,8 +403,8 @@ function validateCustomLayout(layout) {
   if (faderOrientation !== undefined && !['horizontal', 'vertical'].includes(faderOrientation)) {
     errors.push('custom.faderOrientation: must be "horizontal" or "vertical"');
   }
-  if (footerByte15 !== undefined && !isByte7(footerByte15)) {
-    errors.push('custom.footerByte15: must be an integer 0..127');
+  if (hostLeds !== undefined && typeof hostLeds !== 'boolean') {
+    errors.push('custom.hostLeds: must be true or false');
   }
 
   const covered = new Set();
@@ -516,7 +521,7 @@ function buildCustomMode(layout) {
   if (errors.length > 0) {
     throw new Error(`custom-mode: ${errors.join('; ')}`);
   }
-  const { slot, name, onColour, faderOrientation, footerByte15, pads, faders } = layout.custom;
+  const { slot, name, onColour, faderOrientation, hostLeds, pads, faders } = layout.custom;
   const slotByte = SLOT_TO_BYTE[slot];
   const nameBytes = Array.from(Buffer.from(name, 'ascii'));
   const orientation = faderOrientation ?? 'horizontal';
@@ -551,7 +556,7 @@ function buildCustomMode(layout) {
 
   const resolvedOnColour = onColour ?? DEFAULT_ON_COLOUR;
   const orientByte = orientation === 'vertical' ? 0x01 : 0x00;
-  const byte15 = footerByte15 ?? DEFAULT_FOOTER_BYTE15;
+  const byte15 = FOOTER_BYTE15_BASE | (hostLeds ? 0x01 : 0x00);
   out.push(
     0x00, resolvedOnColour,
     0x01, resolvedOnColour,

@@ -68,6 +68,7 @@ describe('launchpad-mini-mk3 custom modes', () => {
       custom: {
         slot: 'user',
         name: 'Rig Test User',
+        hostLeds: true,
         pads: {
           81: { note: 60, channel: 1, colour: 5 },
           82: { note: 62, channel: 2, colour: 21 },
@@ -213,7 +214,7 @@ require('node:test').test('custom mode: rejects unexpected fader reserved/traili
   }
 });
 
-require('node:test').test('custom mode: decode omits tail/footer and diff prints footer byte 15', () => {
+require('node:test').test('custom mode: decode omits tail/footer and diff prints hostLeds', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const assert = require('node:assert/strict');
@@ -224,9 +225,9 @@ require('node:test').test('custom mode: decode omits tail/footer and diff prints
   const dec = device.decode(m10).custom;
   assert.equal('tail' in dec, false);
   assert.equal('footer' in dec, false);
-  assert.equal(dec.footerByte15, 0x43);
+  assert.equal(dec.hostLeds, true);
   assert.deepStrictEqual(device.diff(m10, m11), [
     'pad 81: mode momentary -> toggle',
-    'footer byte 15: 43 -> 42',
+    'hostLeds: true -> false',
   ]);
 });

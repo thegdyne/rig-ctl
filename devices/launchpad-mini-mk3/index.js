@@ -171,10 +171,8 @@ function diffCustom(a, b) {
     const y = describeFader(fB.get(i));
     if (x !== y) lines.push(`fader ${i}: ${x} -> ${y}`);
   }
-  if (decA.footerByte15 !== decB.footerByte15) {
-    const aHex = decA.footerByte15.toString(16).padStart(2, '0');
-    const bHex = decB.footerByte15.toString(16).padStart(2, '0');
-    lines.push(`footer byte 15: ${aHex} -> ${bHex}`);
+  if (decA.hostLeds !== decB.hostLeds) {
+    lines.push(`hostLeds: ${decA.hostLeds} -> ${decB.hostLeds}`);
   }
   return lines;
 }

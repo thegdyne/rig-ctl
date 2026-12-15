@@ -1,0 +1,17 @@
+{
+  "custom": {
+    "slot": "user",
+    "name": "Rig Type Check",
+    "onColour": 5,
+    "faderOrientation": "vertical",
+    "faders": [
+      { "index": 7, "cc": 30, "channel": 1, "colour": 45, "bipolar": true }
+    ],
+    "pads": {
+      "81": { "type": "note", "mode": "toggle", "note": 60, "channel": 1, "colour": 5 },
+      "82": { "type": "cc", "mode": "trigger", "cc": 20, "on": 100, "channel": 1, "colour": 21 },
+      "83": { "type": "pc", "program": 5, "channel": 2, "colour": 13 },
+      "84": { "type": "empty" }
+    }
+  }
+}

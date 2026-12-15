@@ -45,5 +45,6 @@ Each record starts with `0x40 + payloadLen`, followed by `<index>`:
 
 * `00` / `01`: On colour (`0x15` = green, `0x05` = red).
 * `05`: Fader orientation (`0x00` = horizontal, `0x01` = vertical).
+* `04`: `0x42`, bit 0 = host LEDs (`hostLeds`). `0x43` (factory User mode) leaves the pads dark for a DAW to light; `0x42` lights each pad in its own colour. Hardware check 2026-12-15: the same layout was dark with `43` and lit with `42`.
 
 *Note:* A CC toggle with `on === off` is byte-for-byte identical to a CC trigger and decodes as `trigger`.
