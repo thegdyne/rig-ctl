@@ -1,35 +1,47 @@
-# Launchpad Mini MK3 Custom Mode SysEx Format
+# Launchpad Mini [MK3] Custom Mode SysEx Format
 
-Derived from Novation Components WebMIDI captures saved in `test/fixtures/custom-*.syx`.
+Verified against hardware captures `test/fixtures/custom-02-drums.syx` through `custom-18-on-colour.syx`.
 
-## Frame layout
+## Frame Layout
 
-| Offset | Bytes | Meaning | Evidence |
-|---|---|---|---|
-| 0..5 | `f0 00 20 29 02 0d` | Novation Launchpad Mini MK3 SysEx header | All fixtures (`02`, `04`–`09`) |
-| 6..7 | `20 00` | Custom mode prefix | All fixtures (`02`, `04`–`09`) |
-| 8..9 | `45 40` | Custom mode upload command | All fixtures (`02`, `04`–`09`) |
-| 10 | `04` = drums (slot 1), `05` = keys (slot 2), `06` = user (slot 3) | Target custom mode slot | `02`/`04`–`07` (`04`), `08` (`05`), `09` (`06`) |
-| 11 | `20` | Marker before name length | All fixtures |
-| 12 | `N` (uint7) | ASCII name length (`0x15` = 21, `0x10` = 16) | `02`/`04` (`0x15`), `05`–`09` (`0x10`) |
-| 13..13+N-1 | ASCII bytes | Mode name | All fixtures |
-| +0..+2 | `21 01 00` | 3-byte preamble before pad records | All fixtures |
-| next 640B | 64 × 10 bytes | Pad records (`00`..`3f`, top-left to bottom-right) | All fixtures |
-| tail | 32 bytes + `f7` | Trailing global/footer bytes + SysEx end | Unknown structure (preserved verbatim) |
+```
+0..7:       f0 00 20 29 02 0d 20 00
+8..9:       45 40
+10:         slot (0x04 = drums, 0x05 = keys, 0x06 = user)
+11:         0x20
+12:         name length (uint7)
+13..13+N-1: ASCII mode name
++0..+2:     preamble 21 01 00
+64 pads:    variable-length records for pad index 0x00..0x3f (top-left to bottom-right)
+8 faders:   variable-length records for fader index 0x40..0x47
+16B footer: key-value mode settings
+end:        f7
+```
 
-## Pad record layout (10 bytes, stride 10)
+## Variable-Length Records
 
-| Record offset | Observed values | Meaning | Evidence |
-|---|---|---|---|
-| +0 | `48` | Record marker | All 64 pads in all fixtures |
-| +1 | `00`..`3f` | Pad index (0..63, left-to-right, top-to-bottom) | All fixtures |
-| +2 | `01` | Active / note pad flag | All fixtures |
-| +3 | `00`..`7f` | Colour palette index (`00` → `6c` in `07`; 4 quadrants `38/10/0d/28` in `02`) | `02`, `06` → `07` |
-| +4 | `00` | Reserved (rejected if non-zero) | All fixtures |
-| +5 | `10`..`1f` | MIDI channel (`0x10 + (ch - 1)`) | `05` (`10`), `06` (`11`), `09` (`10`) |
-| +6 | `40` or `00` | Global flag (`40` = Global, `00` = explicit channel) | `05` (`40`), `06` (`00`), `09` (`00`) |
-| +7..+8 | `00 00` | Reserved (rejected if non-zero) | All fixtures |
-| +9 | `00`..`7f` | MIDI note number (`40` → `41` in `04` → `05`) | `04` → `05` |
+Each record starts with `0x40 + payloadLen`, followed by `<index>`:
 
-## Fixture slot note
-- `custom-04-user.syx` through `custom-07-colour.syx` were captured while uploading to slot 1 (`0x04` = `drums`), so they decode as `slot: "drums"`. Filenames are kept as captured.
+| Type | Len | Bytes |
+|---|---|---|
+| Empty pad / fader | 2B | `40 <idx>` |
+| MIDI Note | 10B | `48 <idx> 01 <colour> 00 <mode\|ch> <chanFlag> 00 00 <note>` |
+| CC Button | 11B | `49 <idx> 02 <colour> 00 <mode\|ch> <chanFlag> 00 <cc> <on> <off>` |
+| Program Change | 11B | `49 <idx> 03 <colour> 00 <0x20\|ch> <chanFlag> 00 00 <pc> <pc>` |
+| Fader (`0x40..0x47`) | 10B | `48 <0x40+i> 02 <colour> 00 <ch> <chanFlag\|0x08\|bipolar> 00 <cc> 7f` |
+
+* **Channel:** `chanFlag` bit 6 (`0x40`) = global channel (`ch = 0`); clear (`0x00`) = explicit channel `1..16` (`ch = channel - 1`).
+* **Pad mode (`mode` high nibble):**
+  * Note: `0x10` = Momentary, `0x30` = Toggle.
+  * CC: `0x00` = Momentary, `0x20` = Toggle (or Trigger when `off === on`).
+  * Program Change: `0x20`.
+* **Faders:** `chanFlag` bit 3 (`0x08`) is always set; bit 0 (`0x01`) = Bipolar (`0` = Unipolar). The 8 pads covered by a fader are emitted as empty `40 <idx>` records. Vertical index `0..7` = columns 1–8; horizontal index `0..7` = rows 8–1 (`0x47` = bottom row 1).
+
+## 16-Byte Footer
+
+```
+00 <onColour> 01 <onColour> 02 00 06 00 07 00 08 00 05 <faderOrientation> 04 <42|43>
+```
+
+* `00` / `01`: On colour (`0x15` = green, `0x05` = red).
+* `05`: Fader orientation (`0x00` = horizontal, `0x01` = vertical).

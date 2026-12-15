@@ -9,32 +9,29 @@
 //   12:         name length (uint7)
 //   13..13+N-1: ASCII mode name
 //   +0..+2:     preamble 21 01 00
-//   next 640B:  64 pad records x 10 bytes (index 0..63, top-left to bottom-right)
-//   tail..end:  32-byte tail + f7
+//   64 pads:    variable-length records (0x00..0x3f), header = 0x40 + payloadLen
+//                 40 <idx>                                                   (empty, 2B)
+//                 48 <idx> 01 <col> 00 <mode|ch> <chanFlag> 00 00 <note>     (note, 10B)
+//                 49 <idx> 02 <col> 00 <mode|ch> <chanFlag> 00 <cc> <on> <off> (cc, 11B)
+//                 49 <idx> 03 <col> 00 <0x20|ch> <chanFlag> 00 00 <pc> <pc>  (pc, 11B)
+//   8 faders:   variable-length records (0x40..0x47)
+//                 40 <0x40+i>                                                (empty, 2B)
+//                 48 <0x40+i> 02 <col> 00 <ch> <chanFlag|0x08|bipolar> 00 <cc> 7f (10B)
+//   16B footer: 00 <onCol> 01 <onCol> 02 00 06 00 07 00 08 00 05 <orient> 04 <42|43>
+//   end:        f7
 
 const HEADER = [0xf0, 0x00, 0x20, 0x29, 0x02, 0x0d, 0x20, 0x00];
 const PAD_COUNT = 64;
-const PAD_RECORD_SIZE = 10;
+const FADER_COUNT = 8;
 const PREAMBLE = [0x21, 0x01, 0x00];
 
-const DEFAULT_TAIL = [
-  0x40, 0x40, 0x40, 0x41, 0x40, 0x42, 0x40, 0x43,
-  0x40, 0x44, 0x40, 0x45, 0x40, 0x46, 0x40, 0x47,
+const DEFAULT_FOOTER = [
   0x00, 0x15, 0x01, 0x15, 0x02, 0x00, 0x06, 0x00,
   0x07, 0x00, 0x08, 0x00, 0x05, 0x00, 0x04, 0x43,
 ];
 
-const SLOT_TO_BYTE = {
-  drums: 0x04,
-  keys: 0x05,
-  user: 0x06,
-};
-
-const BYTE_TO_SLOT = {
-  0x04: 'drums',
-  0x05: 'keys',
-  0x06: 'user',
-};
+const SLOT_TO_BYTE = { drums: 0x04, keys: 0x05, user: 0x06 };
+const BYTE_TO_SLOT = { 0x04: 'drums', 0x05: 'keys', 0x06: 'user' };
 
 function isByte7(value) {
   return Number.isInteger(value) && value >= 0x00 && value <= 0x7f;
@@ -60,30 +57,39 @@ function factoryPad(index) {
   const note = col < 4
     ? 64 - 4 * row + col
     : 96 - 4 * row + (col - 4);
-  return { index, note, channel: 'global', colour: 0 };
+  return { index, type: 'note', mode: 'momentary', note, channel: 'global', colour: 0 };
 }
 
-function encodeChannel(channel) {
+function encodeChannelNibble(channel, highNibble, extraFlag = 0x00) {
   if (channel === 'global' || channel === undefined) {
-    return [0x10, 0x40];
+    return [highNibble, 0x40 | extraFlag];
   }
   if (Number.isInteger(channel) && channel >= 1 && channel <= 16) {
-    return [0x10 + (channel - 1), 0x00];
+    return [highNibble | (channel - 1), extraFlag];
   }
   throw new Error(`custom-mode: invalid channel ${JSON.stringify(channel)}`);
 }
 
-function decodeChannel(chanByte, flagByte) {
-  if (flagByte === 0x40) {
-    if (chanByte !== 0x10) {
-      throw new Error(`custom-mode: unexpected global channel pair 0x${chanByte.toString(16)} 0x40`);
+function decodeChannelNibble(chanByte, flagByte, allowedFlags = [0x00, 0x40]) {
+  if (!allowedFlags.includes(flagByte)) {
+    throw new Error(`custom-mode: invalid channel flag 0x${flagByte.toString(16)}`);
+  }
+  const low = chanByte & 0x0f;
+  if (flagByte & 0x40) {
+    if (low !== 0) {
+      throw new Error(`custom-mode: unexpected global channel byte 0x${chanByte.toString(16)}`);
     }
     return 'global';
   }
-  if (flagByte === 0x00 && chanByte >= 0x10 && chanByte <= 0x1f) {
-    return chanByte - 0x0f;
+  return low + 1;
+}
+
+function faderCoveredIndices(faderIndex, orientation) {
+  const indices = [];
+  for (let i = 0; i < 8; i += 1) {
+    indices.push(orientation === 'vertical' ? i * 8 + faderIndex : faderIndex * 8 + i);
   }
-  throw new Error(`custom-mode: invalid channel bytes 0x${chanByte.toString(16)} 0x${flagByte.toString(16)}`);
+  return indices;
 }
 
 function parseCustomMode(message) {
@@ -115,9 +121,8 @@ function parseCustomMode(message) {
   const nameStart = 13;
   const nameEnd = nameStart + nameLen;
   const preambleEnd = nameEnd + PREAMBLE.length;
-  const padsEnd = preambleEnd + PAD_COUNT * PAD_RECORD_SIZE;
-  if (padsEnd >= bytes.length) {
-    throw new Error('custom-mode: message too short for header, name, and 64 pads');
+  if (preambleEnd >= bytes.length) {
+    throw new Error('custom-mode: message too short for header and name');
   }
   for (let i = 0; i < PREAMBLE.length; i += 1) {
     if (bytes[nameEnd + i] !== PREAMBLE[i]) {
@@ -131,36 +136,125 @@ function parseCustomMode(message) {
   }
   const name = Buffer.from(bytes.slice(nameStart, nameEnd)).toString('ascii');
 
+  let pos = preambleEnd;
+  const end = bytes.length - 1;
   const pads = [];
+
   for (let p = 0; p < PAD_COUNT; p += 1) {
-    const base = preambleEnd + p * PAD_RECORD_SIZE;
-    if (bytes[base] !== 0x48) {
-      throw new Error(`custom-mode: pad ${p} missing 0x48 marker`);
+    if (pos + 2 > end) {
+      throw new Error(`custom-mode: truncated at pad ${p}`);
     }
-    if (bytes[base + 1] !== p) {
-      throw new Error(`custom-mode: pad ${p} index mismatch (0x${bytes[base + 1].toString(16)})`);
+    const headerByte = bytes[pos];
+    if (headerByte < 0x40 || headerByte > 0x4f) {
+      throw new Error(`custom-mode: pad ${p} invalid record header 0x${headerByte.toString(16)}`);
     }
-    if (bytes[base + 2] !== 0x01) {
-      throw new Error(`custom-mode: pad ${p} unexpected flag byte 0x${bytes[base + 2].toString(16)}`);
+    const payloadLen = headerByte - 0x40;
+    if (pos + 2 + payloadLen > end) {
+      throw new Error(`custom-mode: pad ${p} record exceeds message length`);
     }
-    if (bytes[base + 4] !== 0x00 || bytes[base + 7] !== 0x00 || bytes[base + 8] !== 0x00) {
-      throw new Error(`custom-mode: pad ${p} has non-zero reserved byte`);
+    if (bytes[pos + 1] !== p) {
+      throw new Error(`custom-mode: pad ${p} index mismatch (0x${bytes[pos + 1].toString(16)})`);
     }
-    const colour = bytes[base + 3];
-    const channel = decodeChannel(bytes[base + 5], bytes[base + 6]);
-    const note = bytes[base + 9];
-    if (!isByte7(colour) || !isByte7(note)) {
-      throw new Error(`custom-mode: pad ${p} note or colour out of 0..127 range`);
+
+    if (payloadLen === 0) {
+      pads.push({ index: p, type: 'empty' });
+    } else {
+      const widgetType = bytes[pos + 2];
+      const colour = bytes[pos + 3];
+      if (bytes[pos + 4] !== 0x00 || bytes[pos + 7] !== 0x00) {
+        throw new Error(`custom-mode: pad ${p} has non-zero reserved byte`);
+      }
+      if (widgetType === 0x01 && payloadLen === 8) {
+        if (bytes[pos + 8] !== 0x00) {
+          throw new Error(`custom-mode: pad ${p} has non-zero reserved byte`);
+        }
+        const modeNibble = bytes[pos + 5] & 0x70;
+        if (modeNibble !== 0x10 && modeNibble !== 0x30) {
+          throw new Error(`custom-mode: pad ${p} unexpected note mode 0x${modeNibble.toString(16)}`);
+        }
+        const channel = decodeChannelNibble(bytes[pos + 5], bytes[pos + 6]);
+        const note = bytes[pos + 9];
+        pads.push({
+          index: p,
+          type: 'note',
+          mode: modeNibble === 0x30 ? 'toggle' : 'momentary',
+          note,
+          channel,
+          colour,
+        });
+      } else if (widgetType === 0x02 && payloadLen === 9) {
+        const modeNibble = bytes[pos + 5] & 0x70;
+        if (modeNibble !== 0x00 && modeNibble !== 0x20) {
+          throw new Error(`custom-mode: pad ${p} unexpected cc mode 0x${modeNibble.toString(16)}`);
+        }
+        const channel = decodeChannelNibble(bytes[pos + 5], bytes[pos + 6]);
+        const cc = bytes[pos + 8];
+        const on = bytes[pos + 9];
+        const off = bytes[pos + 10];
+        const mode = modeNibble === 0x00 ? 'momentary' : (on === off ? 'trigger' : 'toggle');
+        pads.push({ index: p, type: 'cc', mode, cc, on, off, channel, colour });
+      } else if (widgetType === 0x03 && payloadLen === 9) {
+        if (bytes[pos + 8] !== 0x00) {
+          throw new Error(`custom-mode: pad ${p} pc has non-zero reserved byte`);
+        }
+        const modeNibble = bytes[pos + 5] & 0x70;
+        if (modeNibble !== 0x20) {
+          throw new Error(`custom-mode: pad ${p} unexpected pc mode 0x${modeNibble.toString(16)}`);
+        }
+        const channel = decodeChannelNibble(bytes[pos + 5], bytes[pos + 6]);
+        const program = bytes[pos + 9];
+        pads.push({ index: p, type: 'pc', program, channel, colour });
+      } else {
+        throw new Error(`custom-mode: pad ${p} unsupported widget type 0x${widgetType.toString(16)} (len ${payloadLen})`);
+      }
     }
-    pads.push({ index: p, note, channel, colour });
+    pos += 2 + payloadLen;
   }
 
-  const tail = bytes.slice(padsEnd, bytes.length - 1);
+  const fadersStart = pos;
+  const faders = [];
+  for (let f = 0; f < FADER_COUNT; f += 1) {
+    if (pos + 2 > end) {
+      throw new Error(`custom-mode: truncated at fader ${f}`);
+    }
+    const headerByte = bytes[pos];
+    const payloadLen = headerByte - 0x40;
+    if (headerByte < 0x40 || headerByte > 0x4f || pos + 2 + payloadLen > end) {
+      throw new Error(`custom-mode: fader ${f} invalid record header 0x${headerByte.toString(16)}`);
+    }
+    if (bytes[pos + 1] !== 0x40 + f) {
+      throw new Error(`custom-mode: fader ${f} index mismatch (0x${bytes[pos + 1].toString(16)})`);
+    }
+    if (payloadLen === 8 && bytes[pos + 2] === 0x02) {
+      const colour = bytes[pos + 3];
+      const flagByte = bytes[pos + 6];
+      const channel = decodeChannelNibble(bytes[pos + 5], flagByte, [0x08, 0x09, 0x48, 0x49]);
+      const bipolar = Boolean(flagByte & 0x01);
+      const cc = bytes[pos + 8];
+      faders.push({ index: f, cc, channel, colour, bipolar });
+    } else if (payloadLen !== 0) {
+      throw new Error(`custom-mode: fader ${f} unsupported payload length ${payloadLen}`);
+    }
+    pos += 2 + payloadLen;
+  }
+
+  const footer = bytes.slice(pos, end);
+  if (footer.length !== DEFAULT_FOOTER.length) {
+    throw new Error(`custom-mode: expected ${DEFAULT_FOOTER.length}-byte footer, got ${footer.length}`);
+  }
+  const onColour = footer[1];
+  const faderOrientation = footer[13] === 0x01 ? 'vertical' : 'horizontal';
+  const tail = bytes.slice(fadersStart, end);
+
   return {
     custom: {
       slot,
       name,
+      onColour,
+      faderOrientation,
       pads,
+      faders,
+      footer,
       tail,
     },
   };
@@ -171,17 +265,27 @@ function validatePadFields(pad, prefix, errors, allowDefaults) {
     errors.push(`${prefix}: must be an object`);
     return;
   }
-  const allowed = allowDefaults ? new Set(["note", "channel", "colour"]) : new Set(["index", "note", "channel", "colour"]);
+  const type = pad.type ?? 'note';
+  if (!['note', 'cc', 'pc', 'empty'].includes(type)) {
+    errors.push(`${prefix}.type: must be "note", "cc", "pc", or "empty"`);
+    return;
+  }
+
+  const baseAllowed = allowDefaults ? [] : ['index'];
+  const typeAllowed = {
+    empty: ['type'],
+    note: ['type', 'mode', 'note', 'channel', 'colour'],
+    cc: ['type', 'mode', 'cc', 'on', 'off', 'channel', 'colour'],
+    pc: ['type', 'program', 'channel', 'colour'],
+  };
+  const allowed = new Set([...baseAllowed, ...typeAllowed[type]]);
   for (const key of Object.keys(pad)) {
     if (!allowed.has(key)) {
-      errors.push(`${prefix}.${key}: unknown field`);
+      errors.push(`${prefix}.${key}: unknown field for ${type} pad`);
     }
   }
-  if (!allowDefaults || pad.note !== undefined) {
-    if (!isByte7(pad.note)) {
-      errors.push(`${prefix}.note: must be an integer 0..127`);
-    }
-  }
+  if (type === 'empty') return;
+
   if (!allowDefaults || pad.colour !== undefined) {
     if (!isByte7(pad.colour)) {
       errors.push(`${prefix}.colour: must be an integer 0..127`);
@@ -189,7 +293,53 @@ function validatePadFields(pad, prefix, errors, allowDefaults) {
   }
   if (!allowDefaults || pad.channel !== undefined) {
     try {
-      encodeChannel(pad.channel);
+      encodeChannelNibble(pad.channel, 0x00);
+    } catch (err) {
+      errors.push(`${prefix}.channel: ${err.message}`);
+    }
+  }
+
+  if (type === 'note') {
+    if (pad.mode !== undefined && !['momentary', 'toggle'].includes(pad.mode)) {
+      errors.push(`${prefix}.mode: must be "momentary" or "toggle"`);
+    }
+    if (!allowDefaults || pad.note !== undefined) {
+      if (!isByte7(pad.note)) errors.push(`${prefix}.note: must be an integer 0..127`);
+    }
+  } else if (type === 'cc') {
+    if (pad.mode !== undefined && !['momentary', 'toggle', 'trigger'].includes(pad.mode)) {
+      errors.push(`${prefix}.mode: must be "momentary", "toggle", or "trigger"`);
+    }
+    if (!isByte7(pad.cc)) errors.push(`${prefix}.cc: must be an integer 0..127`);
+    if (pad.on !== undefined && !isByte7(pad.on)) errors.push(`${prefix}.on: must be an integer 0..127`);
+    if (pad.off !== undefined && !isByte7(pad.off)) errors.push(`${prefix}.off: must be an integer 0..127`);
+  } else if (type === 'pc') {
+    if (!isByte7(pad.program)) errors.push(`${prefix}.program: must be an integer 0..127`);
+  }
+}
+
+function validateFader(fader, prefix, errors) {
+  if (!fader || typeof fader !== 'object' || Array.isArray(fader)) {
+    errors.push(`${prefix}: must be an object`);
+    return;
+  }
+  const allowed = new Set(['index', 'cc', 'channel', 'colour', 'bipolar']);
+  for (const key of Object.keys(fader)) {
+    if (!allowed.has(key)) errors.push(`${prefix}.${key}: unknown field`);
+  }
+  if (!Number.isInteger(fader.index) || fader.index < 0 || fader.index >= FADER_COUNT) {
+    errors.push(`${prefix}.index: must be an integer 0..7`);
+  }
+  if (!isByte7(fader.cc)) errors.push(`${prefix}.cc: must be an integer 0..127`);
+  if (fader.colour !== undefined && !isByte7(fader.colour)) {
+    errors.push(`${prefix}.colour: must be an integer 0..127`);
+  }
+  if (fader.bipolar !== undefined && typeof fader.bipolar !== 'boolean') {
+    errors.push(`${prefix}.bipolar: must be a boolean`);
+  }
+  if (fader.channel !== undefined) {
+    try {
+      encodeChannelNibble(fader.channel, 0x00);
     } catch (err) {
       errors.push(`${prefix}.channel: ${err.message}`);
     }
@@ -203,17 +353,13 @@ function validateCustomLayout(layout) {
     return errors;
   }
   for (const key of Object.keys(layout)) {
-    if (key !== 'custom') {
-      errors.push(`${key}: unknown top-level key`);
-    }
+    if (key !== 'custom') errors.push(`${key}: unknown top-level key`);
   }
-  const allowedCustom = new Set(['slot', 'name', 'pads', 'tail']);
+  const allowedCustom = new Set(['slot', 'name', 'onColour', 'faderOrientation', 'pads', 'faders', 'footer', 'tail']);
   for (const key of Object.keys(layout.custom)) {
-    if (!allowedCustom.has(key)) {
-      errors.push(`custom.${key}: unknown field`);
-    }
+    if (!allowedCustom.has(key)) errors.push(`custom.${key}: unknown field`);
   }
-  const { slot, name, pads, tail } = layout.custom;
+  const { slot, name, onColour, faderOrientation, pads, faders, footer, tail } = layout.custom;
   if (!['drums', 'keys', 'user'].includes(slot)) {
     errors.push(`custom.slot: must be "drums", "keys", or "user", got ${JSON.stringify(slot)}`);
   }
@@ -227,6 +373,12 @@ function validateCustomLayout(layout) {
         break;
       }
     }
+  }
+  if (onColour !== undefined && !isByte7(onColour)) {
+    errors.push('custom.onColour: must be an integer 0..127');
+  }
+  if (faderOrientation !== undefined && !['horizontal', 'vertical'].includes(faderOrientation)) {
+    errors.push('custom.faderOrientation: must be "horizontal" or "vertical"');
   }
 
   const isSparse = pads && typeof pads === 'object' && !Array.isArray(pads);
@@ -254,25 +406,89 @@ function validateCustomLayout(layout) {
     return errors;
   }
 
+  if (faders !== undefined) {
+    if (!Array.isArray(faders)) {
+      errors.push('custom.faders: must be an array');
+    } else {
+      const seen = new Set();
+      for (let i = 0; i < faders.length; i += 1) {
+        validateFader(faders[i], `custom.faders[${i}]`, errors);
+        if (faders[i] && Number.isInteger(faders[i].index)) {
+          if (seen.has(faders[i].index)) {
+            errors.push(`custom.faders[${i}].index: duplicate fader index ${faders[i].index}`);
+          }
+          seen.add(faders[i].index);
+        }
+      }
+    }
+  }
+
+  if (footer !== undefined) {
+    if (!Array.isArray(footer) || footer.length !== DEFAULT_FOOTER.length || !footer.every(isByte7)) {
+      errors.push(`custom.footer: must be a ${DEFAULT_FOOTER.length}-byte array in 0..127`);
+    }
+  }
   if (tail !== undefined) {
     if (!Array.isArray(tail) || tail.length === 0 || !tail.every(isByte7)) {
       errors.push('custom.tail: must be a non-empty array of bytes in 0..127');
     }
-  } else if (!isSparse) {
+  } else if (!isSparse && footer === undefined && faders === undefined) {
     errors.push('custom.tail: must be a non-empty array of bytes in 0..127');
   }
 
   return errors;
 }
 
-function expandPads(pads) {
+function expandPads(pads, faders, orientation) {
   if (Array.isArray(pads)) return pads;
   const full = Array.from({ length: PAD_COUNT }, (_, i) => factoryPad(i));
+  for (const fader of faders || []) {
+    for (const idx of faderCoveredIndices(fader.index, orientation)) {
+      full[idx] = { index: idx, type: 'empty' };
+    }
+  }
   for (const [key, override] of Object.entries(pads)) {
     const idx = posToIndex(key);
-    full[idx] = { ...full[idx], ...override, index: idx };
+    const type = override.type ?? 'note';
+    if (type === 'empty') {
+      full[idx] = { index: idx, type: 'empty' };
+    } else if (type === 'note') {
+      full[idx] = { ...full[idx], ...override, type: 'note', mode: override.mode ?? 'momentary', index: idx };
+    } else if (type === 'cc') {
+      const mode = override.mode ?? 'momentary';
+      const on = override.on ?? 127;
+      const off = mode === 'trigger' ? on : (override.off ?? 0);
+      full[idx] = { index: idx, type: 'cc', mode, cc: override.cc, on, off, channel: override.channel ?? 'global', colour: override.colour ?? 0 };
+    } else if (type === 'pc') {
+      full[idx] = { index: idx, type: 'pc', program: override.program, channel: override.channel ?? 'global', colour: override.colour ?? 0 };
+    }
   }
   return full;
+}
+
+function encodePad(pad, index) {
+  const type = pad.type ?? 'note';
+  if (type === 'empty') {
+    return [0x40, index];
+  }
+  if (type === 'note') {
+    const modeNibble = pad.mode === 'toggle' ? 0x30 : 0x10;
+    const [chanByte, flagByte] = encodeChannelNibble(pad.channel, modeNibble);
+    return [0x48, index, 0x01, pad.colour, 0x00, chanByte, flagByte, 0x00, 0x00, pad.note];
+  }
+  if (type === 'cc') {
+    const mode = pad.mode ?? 'momentary';
+    const modeNibble = mode === 'momentary' ? 0x00 : 0x20;
+    const [chanByte, flagByte] = encodeChannelNibble(pad.channel, modeNibble);
+    const on = pad.on ?? 127;
+    const off = mode === 'trigger' ? on : (pad.off ?? 0);
+    return [0x49, index, 0x02, pad.colour, 0x00, chanByte, flagByte, 0x00, pad.cc, on, off];
+  }
+  if (type === 'pc') {
+    const [chanByte, flagByte] = encodeChannelNibble(pad.channel, 0x20);
+    return [0x49, index, 0x03, pad.colour, 0x00, chanByte, flagByte, 0x00, 0x00, pad.program, pad.program];
+  }
+  throw new Error(`custom-mode: unsupported pad type ${type}`);
 }
 
 function buildCustomMode(layout) {
@@ -280,11 +496,11 @@ function buildCustomMode(layout) {
   if (errors.length > 0) {
     throw new Error(`custom-mode: ${errors.join('; ')}`);
   }
-  const { slot, name, pads, tail } = layout.custom;
+  const { slot, name, onColour, faderOrientation, pads, faders, footer, tail } = layout.custom;
   const slotByte = SLOT_TO_BYTE[slot];
   const nameBytes = Array.from(Buffer.from(name, 'ascii'));
-  const resolvedPads = expandPads(pads);
-  const resolvedTail = tail || DEFAULT_TAIL;
+  const orientation = faderOrientation ?? (footer ? (footer[13] === 0x01 ? 'vertical' : 'horizontal') : 'horizontal');
+  const resolvedPads = expandPads(pads, faders, orientation);
 
   const out = [
     ...HEADER,
@@ -296,12 +512,38 @@ function buildCustomMode(layout) {
     ...nameBytes,
     ...PREAMBLE,
   ];
+
   for (let i = 0; i < PAD_COUNT; i += 1) {
-    const pad = resolvedPads[i];
-    const [chanByte, flagByte] = encodeChannel(pad.channel);
-    out.push(0x48, i, 0x01, pad.colour, 0x00, chanByte, flagByte, 0x00, 0x00, pad.note);
+    out.push(...encodePad(resolvedPads[i], i));
   }
-  out.push(...resolvedTail, 0xf7);
+
+  // Legacy 32-byte tail path when faders/footer/onColour/faderOrientation are not specified
+  if (tail && !faders && !footer && onColour === undefined && faderOrientation === undefined) {
+    out.push(...tail, 0xf7);
+    return [Buffer.from(out)];
+  }
+
+  const faderMap = new Map((faders || []).map((f) => [f.index, f]));
+  for (let f = 0; f < FADER_COUNT; f += 1) {
+    const fader = faderMap.get(f);
+    if (!fader) {
+      out.push(0x40, 0x40 + f);
+    } else {
+      const extraFlag = 0x08 | (fader.bipolar ? 0x01 : 0x00);
+      const [chanByte, flagByte] = encodeChannelNibble(fader.channel, 0x00, extraFlag);
+      out.push(0x48, 0x40 + f, 0x02, fader.colour ?? 0, 0x00, chanByte, flagByte, 0x00, fader.cc, 0x7f);
+    }
+  }
+
+  const resolvedFooter = footer ? [...footer] : [...DEFAULT_FOOTER];
+  if (onColour !== undefined) {
+    resolvedFooter[1] = onColour;
+    resolvedFooter[3] = onColour;
+  }
+  if (faderOrientation !== undefined) {
+    resolvedFooter[13] = faderOrientation === 'vertical' ? 0x01 : 0x00;
+  }
+  out.push(...resolvedFooter, 0xf7);
   return [Buffer.from(out)];
 }
 

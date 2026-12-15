@@ -114,6 +114,22 @@ const ledName = (index) => {
   return index === protocol.LOGO ? 'logo' : `pad ${index}`;
 };
 
+function describePad(pad) {
+  if (pad.type === 'empty') return 'empty';
+  if (pad.type === 'cc') {
+    return `cc ${pad.cc} (${pad.mode}, on=${pad.on}, off=${pad.off}, ch=${pad.channel}, colour=${pad.colour})`;
+  }
+  if (pad.type === 'pc') {
+    return `pc ${pad.program} (ch=${pad.channel}, colour=${pad.colour})`;
+  }
+  return `note ${pad.note} (${pad.mode}, ch=${pad.channel}, colour=${pad.colour})`;
+}
+
+function describeFader(f) {
+  if (!f) return 'empty';
+  return `cc ${f.cc} (${f.bipolar ? 'bipolar' : 'unipolar'}, ch=${f.channel}, colour=${f.colour})`;
+}
+
 function diffCustom(a, b) {
   const decA = decode(a).custom;
   const decB = decode(b).custom;
@@ -124,21 +140,40 @@ function diffCustom(a, b) {
   if (decA.name !== decB.name) {
     lines.push(`name: "${decA.name}" -> "${decB.name}"`);
   }
+  if (decA.onColour !== decB.onColour) {
+    lines.push(`onColour: ${decA.onColour} -> ${decB.onColour}`);
+  }
+  if (decA.faderOrientation !== decB.faderOrientation) {
+    lines.push(`faderOrientation: ${decA.faderOrientation} -> ${decB.faderOrientation}`);
+  }
   for (let i = 0; i < decA.pads.length; i += 1) {
     const pA = decA.pads[i];
     const pB = decB.pads[i];
-    if (pA.note !== pB.note) {
-      lines.push(`pad ${indexToPos(i)}: note ${pA.note} -> ${pB.note}`);
+    const pos = indexToPos(i);
+    if (pA.type !== pB.type) {
+      lines.push(`pad ${pos}: ${describePad(pA)} -> ${describePad(pB)}`);
+      continue;
     }
-    if (pA.channel !== pB.channel) {
-      lines.push(`pad ${indexToPos(i)}: channel ${pA.channel} -> ${pB.channel}`);
-    }
-    if (pA.colour !== pB.colour) {
-      lines.push(`pad ${indexToPos(i)}: colour ${pA.colour} -> ${pB.colour}`);
-    }
+    if (pA.type === 'empty') continue;
+    if (pA.mode !== pB.mode) lines.push(`pad ${pos}: mode ${pA.mode} -> ${pB.mode}`);
+    if (pA.note !== pB.note) lines.push(`pad ${pos}: note ${pA.note} -> ${pB.note}`);
+    if (pA.cc !== pB.cc) lines.push(`pad ${pos}: cc ${pA.cc} -> ${pB.cc}`);
+    if (pA.on !== pB.on) lines.push(`pad ${pos}: on ${pA.on} -> ${pB.on}`);
+    if (pA.off !== pB.off) lines.push(`pad ${pos}: off ${pA.off} -> ${pB.off}`);
+    if (pA.program !== pB.program) lines.push(`pad ${pos}: program ${pA.program} -> ${pB.program}`);
+    if (pA.channel !== pB.channel) lines.push(`pad ${pos}: channel ${pA.channel} -> ${pB.channel}`);
+    if (pA.colour !== pB.colour) lines.push(`pad ${pos}: colour ${pA.colour} -> ${pB.colour}`);
   }
-  if (Buffer.from(decA.tail).compare(Buffer.from(decB.tail)) !== 0) {
-    lines.push('tail changed');
+  const fA = new Map((decA.faders || []).map((f) => [f.index, f]));
+  const fB = new Map((decB.faders || []).map((f) => [f.index, f]));
+  for (let i = 0; i < 8; i += 1) {
+    const x = describeFader(fA.get(i));
+    const y = describeFader(fB.get(i));
+    if (x !== y) lines.push(`fader ${i}: ${x} -> ${y}`);
+  }
+  if (Buffer.from(decA.footer).compare(Buffer.from(decB.footer)) !== 0 &&
+      decA.onColour === decB.onColour && decA.faderOrientation === decB.faderOrientation) {
+    lines.push('footer changed');
   }
   return lines;
 }

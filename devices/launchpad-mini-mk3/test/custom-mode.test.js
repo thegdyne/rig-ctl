@@ -90,3 +90,82 @@ describe('launchpad-mini-mk3 custom modes', () => {
     assert.ok(device.validate(decoded).some((e) => e.includes('index')));
   });
 });
+
+require('node:test').test('custom mode: round-trips toggle, cc, pc, fader, and onColour fixtures', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const assert = require('node:assert/strict');
+  const device = require('../index.js');
+  const dir = path.join(__dirname, 'fixtures');
+  const files = [
+    'custom-11-toggle.syx',
+    'custom-12-cc.syx',
+    'custom-13-cc-values.syx',
+    'custom-13b-cc-trigger.syx',
+    'custom-14-pc.syx',
+    'custom-15-vfader.syx',
+    'custom-16-vfader-bipolar.syx',
+    'custom-17-hfader.syx',
+    'custom-18-on-colour.syx',
+  ];
+  for (const f of files) {
+    const raw = fs.readFileSync(path.join(dir, f));
+    const decoded = device.decode(raw);
+    const [rebuilt] = device.build(decoded);
+    assert.deepStrictEqual(rebuilt, raw, `round-trip mismatch on ${f}`);
+  }
+});
+
+require('node:test').test('custom mode: sparse build supports cc, pc, toggle, faders, and onColour', () => {
+  const assert = require('node:assert/strict');
+  const device = require('../index.js');
+  const layout = {
+    custom: {
+      slot: 'user',
+      name: 'Rig Widgets',
+      onColour: 5,
+      faderOrientation: 'vertical',
+      pads: {
+        82: { type: 'note', mode: 'toggle', note: 60, channel: 1, colour: 5 },
+        83: { type: 'cc', mode: 'momentary', cc: 20, on: 127, off: 0, channel: 1, colour: 21 },
+        84: { type: 'cc', mode: 'toggle', cc: 21, on: 100, off: 10, channel: 2, colour: 45 },
+        85: { type: 'cc', mode: 'trigger', cc: 22, on: 100, channel: 2, colour: 13 },
+        86: { type: 'pc', program: 5, channel: 1, colour: 53 },
+      },
+      faders: [
+        { index: 0, cc: 23, channel: 1, colour: 5, bipolar: true },
+      ],
+    },
+  };
+  assert.deepStrictEqual(device.validate(layout), []);
+  const [syx] = device.build(layout);
+  const decoded = device.decode(syx).custom;
+  assert.equal(decoded.onColour, 5);
+  assert.equal(decoded.faderOrientation, 'vertical');
+  assert.equal(decoded.pads[0].type, 'empty'); // covered by vertical fader 0
+  assert.equal(decoded.pads[1].mode, 'toggle');
+  assert.equal(decoded.pads[2].type, 'cc');
+  assert.equal(decoded.pads[3].mode, 'toggle');
+  assert.equal(decoded.pads[4].mode, 'trigger');
+  assert.equal(decoded.pads[5].type, 'pc');
+  assert.deepStrictEqual(decoded.faders, [{ index: 0, cc: 23, channel: 1, colour: 5, bipolar: true }]);
+});
+
+require('node:test').test('custom mode: diff reports widget, fader, and onColour changes', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const assert = require('node:assert/strict');
+  const device = require('../index.js');
+  const dir = path.join(__dirname, 'fixtures');
+  const vf = fs.readFileSync(path.join(dir, 'custom-15-vfader.syx'));
+  const vfb = fs.readFileSync(path.join(dir, 'custom-16-vfader-bipolar.syx'));
+  const hf = fs.readFileSync(path.join(dir, 'custom-17-hfader.syx'));
+  const onCol = fs.readFileSync(path.join(dir, 'custom-18-on-colour.syx'));
+
+  assert.deepStrictEqual(device.diff(vf, vfb), [
+    'fader 0: cc 21 (unipolar, ch=1, colour=5) -> cc 21 (bipolar, ch=1, colour=5)',
+  ]);
+  assert.deepStrictEqual(device.diff(hf, onCol), [
+    'onColour: 21 -> 5',
+  ]);
+});
