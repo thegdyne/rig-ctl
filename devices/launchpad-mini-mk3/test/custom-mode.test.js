@@ -360,3 +360,22 @@ require('node:test').test('custom mode: rejects off on cc trigger, equal on/off 
   const led = device.build({ pages: [{ pads: { 11: { colour: 5 } } }] })[0];
   assert.throws(() => device.diff(custom, led), DeviceError);
 });
+
+require('node:test').test('layouts: every launchpad-mini-mk3 layout validates, builds, and passes check', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const assert = require('node:assert/strict');
+  const device = require('../index.js');
+
+  const dir = path.resolve(__dirname, '../../../layouts/launchpad-mini-mk3');
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
+  assert.ok(files.length > 0, 'expected at least one layout file');
+
+  for (const file of files) {
+    const layout = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+    assert.deepStrictEqual(device.validate(layout), [], `${file} failed validate`);
+    const msgs = device.build(layout);
+    assert.ok(msgs.length > 0, `${file} built no messages`);
+    assert.deepStrictEqual(device.check(Buffer.concat(msgs)), [], `${file} failed check`);
+  }
+});
