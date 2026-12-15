@@ -205,6 +205,9 @@ function parseCustomMode(message) {
         }
         const channel = decodeChannelNibble(bytes[pos + 5], bytes[pos + 6]);
         const program = bytes[pos + 9];
+        if (bytes[pos + 10] !== program) {
+          throw new Error(`custom-mode: pad ${p} pc program bytes disagree (0x${program.toString(16)} vs 0x${bytes[pos + 10].toString(16)})`);
+        }
         pads.push({ index: p, type: 'pc', program, channel, colour });
       } else {
         throw new Error(`custom-mode: pad ${p} unsupported widget type 0x${widgetType.toString(16)} (len ${payloadLen})`);
@@ -242,6 +245,8 @@ function parseCustomMode(message) {
       const bipolar = Boolean(flagByte & 0x01);
       const cc = bytes[pos + 8];
       faders.push({ index: f, cc, channel, colour, bipolar });
+    } else if (payloadLen === 8) {
+      throw new Error(`custom-mode: fader ${f} unsupported widget type 0x${bytes[pos + 2].toString(16)}`);
     } else if (payloadLen !== 0) {
       throw new Error(`custom-mode: fader ${f} unsupported payload length ${payloadLen}`);
     }
@@ -268,6 +273,15 @@ function parseCustomMode(message) {
   }
   if ((footer[15] & ~0x01) !== FOOTER_BYTE15_BASE) {
     throw new Error(`custom-mode: unexpected footer byte 15 (0x${footer[15].toString(16)})`);
+  }
+
+  const faderOrientation = footer[13] === 0x01 ? 'vertical' : 'horizontal';
+  for (const fader of faders) {
+    for (const idx of faderCoveredIndices(fader.index, faderOrientation)) {
+      if (pads[idx].type !== 'empty') {
+        throw new Error(`custom-mode: pad ${indexToPos(idx)} is covered by fader ${fader.index} and must be empty`);
+      }
+    }
   }
 
   const seenNotes = new Set();

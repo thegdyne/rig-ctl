@@ -47,6 +47,12 @@ function check(input) {
   const errors = [];
   if (!messages.length) errors.push('no SysEx message');
   if (rest) errors.push(`${rest} bytes after the last message`);
+  const customCount = messages.filter(isCustomMessage).length;
+  if (customCount > 1) {
+    errors.push(`expected a single custom mode SysEx message, got ${customCount}`);
+  } else if (customCount === 1 && messages.length > 1) {
+    errors.push('cannot mix custom mode and LED SysEx messages');
+  }
   messages.forEach((message, i) => {
     if (isCustomMessage(message)) {
       try {

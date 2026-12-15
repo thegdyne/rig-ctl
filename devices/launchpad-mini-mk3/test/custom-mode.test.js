@@ -283,3 +283,37 @@ require('node:test').test('custom mode: rejects duplicate notes, CCs, and PCs un
   };
   assert.ok(device.validate(dupPC).some((e) => e.includes('duplicate program 5')));
 });
+
+require('node:test').test('custom mode: check rejects multi-custom, mixed custom+LED, bad PC byte, and pad under fader', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const assert = require('node:assert/strict');
+  const device = require('../index.js');
+  const dir = path.join(__dirname, 'fixtures');
+  const m10 = fs.readFileSync(path.join(dir, 'custom-10-rig-user.syx'));
+  const m14 = fs.readFileSync(path.join(dir, 'custom-14-pc.syx'));
+  const led = device.build({ pages: [{ pads: { 11: { colour: 5 } } }] })[0];
+
+  // Two custom messages
+  assert.ok(device.check(Buffer.concat([m10, m10])).some((e) => e.includes('single custom mode')));
+  // Custom + LED mixed
+  assert.ok(device.check(Buffer.concat([m10, led])).some((e) => e.includes('cannot mix')));
+
+  // PC second program byte disagrees
+  const badPC = Buffer.from(m14);
+  const pcStart = badPC.indexOf(Buffer.from([0x49, 0x00, 0x03]));
+  badPC[pcStart + 10] = 0x09;
+  assert.ok(device.check(badPC).some((e) => e.includes('pc program bytes disagree')));
+
+  // Non-empty pad under vertical fader 0
+  const m15 = fs.readFileSync(path.join(dir, 'custom-15-vfader.syx'));
+  const badFaderPad = Buffer.from(m15);
+  // Replace empty pad 8 (pos 71, under vertical fader 0) with a 10-byte note record
+  const pad8 = badFaderPad.indexOf(Buffer.from([0x40, 0x08]));
+  const patched = Buffer.concat([
+    badFaderPad.subarray(0, pad8),
+    Buffer.from([0x48, 0x08, 0x01, 0x05, 0x00, 0x10, 0x00, 0x00, 0x00, 0x3c]),
+    badFaderPad.subarray(pad8 + 2),
+  ]);
+  assert.ok(device.check(patched).some((e) => e.includes('covered by fader 0')));
+});
