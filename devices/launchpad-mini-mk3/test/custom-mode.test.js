@@ -169,3 +169,64 @@ require('node:test').test('custom mode: diff reports widget, fader, and onColour
     'onColour: 21 -> 5',
   ]);
 });
+
+require('node:test').test('custom mode: rejects non-empty pad under fader (sparse and array)', () => {
+  const assert = require('node:assert/strict');
+  const device = require('../index.js');
+  const sparse = {
+    custom: {
+      slot: 'user',
+      name: 'Overlap',
+      faderOrientation: 'vertical',
+      pads: { 81: { type: 'note', note: 60, channel: 1, colour: 5 } },
+      faders: [{ index: 0, cc: 21, channel: 1, colour: 5, bipolar: false }],
+    },
+  };
+  assert.ok(device.validate(sparse).some((e) => e.includes('covered by a fader')));
+
+  const pads = Array.from({ length: 64 }, (_, i) => ({ index: i, type: 'empty' }));
+  pads[0] = { index: 0, type: 'note', mode: 'momentary', note: 60, channel: 1, colour: 5 };
+  const arr = {
+    custom: {
+      slot: 'user',
+      name: 'Overlap',
+      faderOrientation: 'vertical',
+      pads,
+      faders: [{ index: 0, cc: 21, channel: 1, colour: 5, bipolar: false }],
+    },
+  };
+  assert.ok(device.validate(arr).some((e) => e.includes('covered by a fader')));
+});
+
+require('node:test').test('custom mode: rejects unexpected fader reserved/trailing bytes', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const assert = require('node:assert/strict');
+  const device = require('../index.js');
+  const raw = fs.readFileSync(path.join(__dirname, 'fixtures', 'custom-15-vfader.syx'));
+  const faderStart = raw.indexOf(Buffer.from([0x48, 0x40, 0x02]));
+
+  for (const [offset, badVal] of [[4, 0x05], [7, 0x01], [9, 0x40]]) {
+    const mutated = Buffer.from(raw);
+    mutated[faderStart + offset] = badVal;
+    assert.throws(() => device.decode(mutated));
+  }
+});
+
+require('node:test').test('custom mode: decode omits tail/footer and diff prints footer byte 15', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const assert = require('node:assert/strict');
+  const device = require('../index.js');
+  const dir = path.join(__dirname, 'fixtures');
+  const m10 = fs.readFileSync(path.join(dir, 'custom-10-rig-user.syx'));
+  const m11 = fs.readFileSync(path.join(dir, 'custom-11-toggle.syx'));
+  const dec = device.decode(m10).custom;
+  assert.equal('tail' in dec, false);
+  assert.equal('footer' in dec, false);
+  assert.equal(dec.footerByte15, 0x43);
+  assert.deepStrictEqual(device.diff(m10, m11), [
+    'pad 81: mode momentary -> toggle',
+    'footer byte 15: 43 -> 42',
+  ]);
+});

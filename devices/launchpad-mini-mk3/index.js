@@ -154,7 +154,7 @@ function diffCustom(a, b) {
       lines.push(`pad ${pos}: ${describePad(pA)} -> ${describePad(pB)}`);
       continue;
     }
-    if (pA.type === 'empty') continue;
+    if (pA.type === "empty") continue;
     if (pA.mode !== pB.mode) lines.push(`pad ${pos}: mode ${pA.mode} -> ${pB.mode}`);
     if (pA.note !== pB.note) lines.push(`pad ${pos}: note ${pA.note} -> ${pB.note}`);
     if (pA.cc !== pB.cc) lines.push(`pad ${pos}: cc ${pA.cc} -> ${pB.cc}`);
@@ -171,9 +171,10 @@ function diffCustom(a, b) {
     const y = describeFader(fB.get(i));
     if (x !== y) lines.push(`fader ${i}: ${x} -> ${y}`);
   }
-  if (Buffer.from(decA.footer).compare(Buffer.from(decB.footer)) !== 0 &&
-      decA.onColour === decB.onColour && decA.faderOrientation === decB.faderOrientation) {
-    lines.push('footer changed');
+  if (decA.footerByte15 !== decB.footerByte15) {
+    const aHex = decA.footerByte15.toString(16).padStart(2, "0");
+    const bHex = decB.footerByte15.toString(16).padStart(2, "0");
+    lines.push(`footer byte 15: ${aHex} -> ${bHex}`);
   }
   return lines;
 }

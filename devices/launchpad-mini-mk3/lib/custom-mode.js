@@ -17,7 +17,7 @@
 //   8 faders:   variable-length records (0x40..0x47)
 //                 40 <0x40+i>                                                (empty, 2B)
 //                 48 <0x40+i> 02 <col> 00 <ch> <chanFlag|0x08|bipolar> 00 <cc> 7f (10B)
-//   16B footer: 00 <onCol> 01 <onCol> 02 00 06 00 07 00 08 00 05 <orient> 04 <42|43>
+//   16B footer: 00 <onCol> 01 <onCol> 02 00 06 00 07 00 08 00 05 <orient> 04 <byte15>
 //   end:        f7
 
 const HEADER = [0xf0, 0x00, 0x20, 0x29, 0x02, 0x0d, 0x20, 0x00];
@@ -25,10 +25,10 @@ const PAD_COUNT = 64;
 const FADER_COUNT = 8;
 const PREAMBLE = [0x21, 0x01, 0x00];
 
-const DEFAULT_FOOTER = [
-  0x00, 0x15, 0x01, 0x15, 0x02, 0x00, 0x06, 0x00,
-  0x07, 0x00, 0x08, 0x00, 0x05, 0x00, 0x04, 0x43,
-];
+const FOOTER_LEN = 16;
+const FOOTER_MID_CONST = [0x02, 0x00, 0x06, 0x00, 0x07, 0x00, 0x08, 0x00];
+const DEFAULT_ON_COLOUR = 0x15;
+const DEFAULT_FOOTER_BYTE15 = 0x43;
 
 const SLOT_TO_BYTE = { drums: 0x04, keys: 0x05, user: 0x06 };
 const BYTE_TO_SLOT = { 0x04: 'drums', 0x05: 'keys', 0x06: 'user' };
@@ -211,7 +211,6 @@ function parseCustomMode(message) {
     pos += 2 + payloadLen;
   }
 
-  const fadersStart = pos;
   const faders = [];
   for (let f = 0; f < FADER_COUNT; f += 1) {
     if (pos + 2 > end) {
@@ -226,6 +225,15 @@ function parseCustomMode(message) {
       throw new Error(`custom-mode: fader ${f} index mismatch (0x${bytes[pos + 1].toString(16)})`);
     }
     if (payloadLen === 8 && bytes[pos + 2] === 0x02) {
+      if (bytes[pos + 4] !== 0x00 || bytes[pos + 7] !== 0x00) {
+        throw new Error(`custom-mode: fader ${f} has non-zero reserved byte`);
+      }
+      if ((bytes[pos + 5] & 0x70) !== 0x00) {
+        throw new Error(`custom-mode: fader ${f} unexpected mode nibble 0x${(bytes[pos + 5] & 0x70).toString(16)}`);
+      }
+      if (bytes[pos + 9] !== 0x7f) {
+        throw new Error(`custom-mode: fader ${f} expected trailing 0x7f, got 0x${bytes[pos + 9].toString(16)}`);
+      }
       const colour = bytes[pos + 3];
       const flagByte = bytes[pos + 6];
       const channel = decodeChannelNibble(bytes[pos + 5], flagByte, [0x08, 0x09, 0x48, 0x49]);
@@ -239,23 +247,33 @@ function parseCustomMode(message) {
   }
 
   const footer = bytes.slice(pos, end);
-  if (footer.length !== DEFAULT_FOOTER.length) {
-    throw new Error(`custom-mode: expected ${DEFAULT_FOOTER.length}-byte footer, got ${footer.length}`);
+  if (footer.length !== FOOTER_LEN) {
+    throw new Error(`custom-mode: expected ${FOOTER_LEN}-byte footer, got ${footer.length}`);
   }
-  const onColour = footer[1];
-  const faderOrientation = footer[13] === 0x01 ? 'vertical' : 'horizontal';
-  const tail = bytes.slice(fadersStart, end);
+  if (footer[0] !== 0x00 || footer[2] !== 0x01 || footer[1] !== footer[3]) {
+    throw new Error('custom-mode: invalid onColour pair in footer');
+  }
+  for (let i = 0; i < FOOTER_MID_CONST.length; i += 1) {
+    if (footer[4 + i] !== FOOTER_MID_CONST[i]) {
+      throw new Error(`custom-mode: unexpected footer constant at offset ${4 + i} (0x${footer[4 + i].toString(16)})`);
+    }
+  }
+  if (footer[12] !== 0x05 || (footer[13] !== 0x00 && footer[13] !== 0x01)) {
+    throw new Error(`custom-mode: invalid fader orientation in footer (0x${footer[13].toString(16)})`);
+  }
+  if (footer[14] !== 0x04) {
+    throw new Error(`custom-mode: unexpected footer key at offset 14 (0x${footer[14].toString(16)})`);
+  }
 
   return {
     custom: {
       slot,
       name,
-      onColour,
-      faderOrientation,
+      onColour: footer[1],
+      faderOrientation: footer[13] === 0x01 ? 'vertical' : 'horizontal',
+      footerByte15: footer[15],
       pads,
       faders,
-      footer,
-      tail,
     },
   };
 }
@@ -355,11 +373,11 @@ function validateCustomLayout(layout) {
   for (const key of Object.keys(layout)) {
     if (key !== 'custom') errors.push(`${key}: unknown top-level key`);
   }
-  const allowedCustom = new Set(['slot', 'name', 'onColour', 'faderOrientation', 'pads', 'faders', 'footer', 'tail']);
+  const allowedCustom = new Set(['slot', 'name', 'onColour', 'faderOrientation', 'footerByte15', 'pads', 'faders']);
   for (const key of Object.keys(layout.custom)) {
     if (!allowedCustom.has(key)) errors.push(`custom.${key}: unknown field`);
   }
-  const { slot, name, onColour, faderOrientation, pads, faders, footer, tail } = layout.custom;
+  const { slot, name, onColour, faderOrientation, footerByte15, pads, faders } = layout.custom;
   if (!['drums', 'keys', 'user'].includes(slot)) {
     errors.push(`custom.slot: must be "drums", "keys", or "user", got ${JSON.stringify(slot)}`);
   }
@@ -380,6 +398,31 @@ function validateCustomLayout(layout) {
   if (faderOrientation !== undefined && !['horizontal', 'vertical'].includes(faderOrientation)) {
     errors.push('custom.faderOrientation: must be "horizontal" or "vertical"');
   }
+  if (footerByte15 !== undefined && !isByte7(footerByte15)) {
+    errors.push('custom.footerByte15: must be an integer 0..127');
+  }
+
+  const covered = new Set();
+  const orientation = faderOrientation ?? 'horizontal';
+  if (faders !== undefined) {
+    if (!Array.isArray(faders)) {
+      errors.push('custom.faders: must be an array');
+    } else {
+      const seen = new Set();
+      for (let i = 0; i < faders.length; i += 1) {
+        validateFader(faders[i], `custom.faders[${i}]`, errors);
+        if (faders[i] && Number.isInteger(faders[i].index) && faders[i].index >= 0 && faders[i].index < FADER_COUNT) {
+          if (seen.has(faders[i].index)) {
+            errors.push(`custom.faders[${i}].index: duplicate fader index ${faders[i].index}`);
+          }
+          seen.add(faders[i].index);
+          for (const idx of faderCoveredIndices(faders[i].index, orientation)) {
+            covered.add(idx);
+          }
+        }
+      }
+    }
+  }
 
   const isSparse = pads && typeof pads === 'object' && !Array.isArray(pads);
   if (Array.isArray(pads)) {
@@ -392,48 +435,25 @@ function validateCustomLayout(layout) {
         errors.push(`custom.pads[${i}].index: expected ${i}, got ${pads[i].index}`);
       }
       validatePadFields(pads[i], `custom.pads[${i}]`, errors, false);
+      if (covered.has(i) && pads[i] && (pads[i].type ?? 'note') !== 'empty') {
+        errors.push(`custom.pads[${i}]: pad ${indexToPos(i)} is covered by a fader and must be empty`);
+      }
     }
   } else if (isSparse) {
     for (const [key, pad] of Object.entries(pads)) {
-      if (posToIndex(key) < 0) {
+      const idx = posToIndex(key);
+      if (idx < 0) {
         errors.push(`custom.pads.${key}: position must be 11..88 (row 1..8, col 1..8)`);
         continue;
       }
       validatePadFields(pad, `custom.pads.${key}`, errors, true);
+      if (covered.has(idx) && pad && (pad.type ?? 'note') !== 'empty') {
+        errors.push(`custom.pads.${key}: pad ${key} is covered by a fader and must be empty`);
+      }
     }
   } else {
     errors.push(`custom.pads: must be an array of ${PAD_COUNT} pads or a sparse object keyed by 11..88`);
     return errors;
-  }
-
-  if (faders !== undefined) {
-    if (!Array.isArray(faders)) {
-      errors.push('custom.faders: must be an array');
-    } else {
-      const seen = new Set();
-      for (let i = 0; i < faders.length; i += 1) {
-        validateFader(faders[i], `custom.faders[${i}]`, errors);
-        if (faders[i] && Number.isInteger(faders[i].index)) {
-          if (seen.has(faders[i].index)) {
-            errors.push(`custom.faders[${i}].index: duplicate fader index ${faders[i].index}`);
-          }
-          seen.add(faders[i].index);
-        }
-      }
-    }
-  }
-
-  if (footer !== undefined) {
-    if (!Array.isArray(footer) || footer.length !== DEFAULT_FOOTER.length || !footer.every(isByte7)) {
-      errors.push(`custom.footer: must be a ${DEFAULT_FOOTER.length}-byte array in 0..127`);
-    }
-  }
-  if (tail !== undefined) {
-    if (!Array.isArray(tail) || tail.length === 0 || !tail.every(isByte7)) {
-      errors.push('custom.tail: must be a non-empty array of bytes in 0..127');
-    }
-  } else if (!isSparse && footer === undefined && faders === undefined) {
-    errors.push('custom.tail: must be a non-empty array of bytes in 0..127');
   }
 
   return errors;
@@ -496,10 +516,10 @@ function buildCustomMode(layout) {
   if (errors.length > 0) {
     throw new Error(`custom-mode: ${errors.join('; ')}`);
   }
-  const { slot, name, onColour, faderOrientation, pads, faders, footer, tail } = layout.custom;
+  const { slot, name, onColour, faderOrientation, footerByte15, pads, faders } = layout.custom;
   const slotByte = SLOT_TO_BYTE[slot];
   const nameBytes = Array.from(Buffer.from(name, 'ascii'));
-  const orientation = faderOrientation ?? (footer ? (footer[13] === 0x01 ? 'vertical' : 'horizontal') : 'horizontal');
+  const orientation = faderOrientation ?? 'horizontal';
   const resolvedPads = expandPads(pads, faders, orientation);
 
   const out = [
@@ -517,12 +537,6 @@ function buildCustomMode(layout) {
     out.push(...encodePad(resolvedPads[i], i));
   }
 
-  // Legacy 32-byte tail path when faders/footer/onColour/faderOrientation are not specified
-  if (tail && !faders && !footer && onColour === undefined && faderOrientation === undefined) {
-    out.push(...tail, 0xf7);
-    return [Buffer.from(out)];
-  }
-
   const faderMap = new Map((faders || []).map((f) => [f.index, f]));
   for (let f = 0; f < FADER_COUNT; f += 1) {
     const fader = faderMap.get(f);
@@ -535,15 +549,17 @@ function buildCustomMode(layout) {
     }
   }
 
-  const resolvedFooter = footer ? [...footer] : [...DEFAULT_FOOTER];
-  if (onColour !== undefined) {
-    resolvedFooter[1] = onColour;
-    resolvedFooter[3] = onColour;
-  }
-  if (faderOrientation !== undefined) {
-    resolvedFooter[13] = faderOrientation === 'vertical' ? 0x01 : 0x00;
-  }
-  out.push(...resolvedFooter, 0xf7);
+  const resolvedOnColour = onColour ?? DEFAULT_ON_COLOUR;
+  const orientByte = orientation === 'vertical' ? 0x01 : 0x00;
+  const byte15 = footerByte15 ?? DEFAULT_FOOTER_BYTE15;
+  out.push(
+    0x00, resolvedOnColour,
+    0x01, resolvedOnColour,
+    ...FOOTER_MID_CONST,
+    0x05, orientByte,
+    0x04, byte15,
+    0xf7,
+  );
   return [Buffer.from(out)];
 }
 
