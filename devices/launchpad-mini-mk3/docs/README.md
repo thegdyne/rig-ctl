@@ -53,3 +53,7 @@ mode. (Seen once: the Launchpad reported a switch to Session layout while Logic 
 
 `test/fixtures/guide-p14-led-example.syx` is the example message on p.14, typed from the guide. It is not a capture
 from hardware: the device cannot send its LED state back.
+
+## Custom Modes
+
+Custom mode SysEx messages (`F0 00 20 29 02 0D 20 00 ...`) are parsed, validated, and built via `lib/custom-mode.js` and routed through `index.js` alongside live Programmer-mode layouts. Captured fixtures live in `test/fixtures/custom-*.syx` and are covered by `test/custom-mode.test.js`.
