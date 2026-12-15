@@ -48,6 +48,12 @@ function posToIndex(key) {
   return (8 - row) * 8 + (col - 1);
 }
 
+function indexToPos(index) {
+  const row = 8 - Math.floor(index / 8);
+  const col = (index % 8) + 1;
+  return row * 10 + col;
+}
+
 function factoryPad(index) {
   const row = Math.floor(index / 8);
   const col = index % 8;
@@ -164,6 +170,12 @@ function validatePadFields(pad, prefix, errors, allowDefaults) {
   if (!pad || typeof pad !== 'object' || Array.isArray(pad)) {
     errors.push(`${prefix}: must be an object`);
     return;
+  }
+  const allowed = allowDefaults ? new Set(["note", "channel", "colour"]) : new Set(["index", "note", "channel", "colour"]);
+  for (const key of Object.keys(pad)) {
+    if (!allowed.has(key)) {
+      errors.push(`${prefix}.${key}: unknown field`);
+    }
   }
   if (!allowDefaults || pad.note !== undefined) {
     if (!isByte7(pad.note)) {
@@ -287,4 +299,5 @@ module.exports = {
   buildCustomMode,
   validateCustomLayout,
   posToIndex,
+  indexToPos,
 };

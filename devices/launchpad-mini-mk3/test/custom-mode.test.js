@@ -30,17 +30,17 @@ describe('launchpad-mini-mk3 custom modes', () => {
     const keysSyx = fs.readFileSync(path.join(FIXTURES, 'custom-08-keys.syx'));
     const ch1Syx = fs.readFileSync(path.join(FIXTURES, 'custom-09-ch1.syx'));
 
-    assert.ok(device.diff(userSyx, noteSyx).includes('pad 0: note 64 -> 65'));
-    assert.ok(device.diff(noteSyx, chanSyx).includes('pad 0: channel global -> 2'));
-    assert.ok(device.diff(chanSyx, colourSyx).includes('pad 0: colour 0 -> 108'));
+    assert.ok(device.diff(userSyx, noteSyx).includes('pad 81: note 64 -> 65'));
+    assert.ok(device.diff(noteSyx, chanSyx).includes('pad 81: channel global -> 2'));
+    assert.ok(device.diff(chanSyx, colourSyx).includes('pad 81: colour 0 -> 108'));
     assert.deepEqual(device.diff(colourSyx, keysSyx), ['slot: drums -> keys']);
-    assert.deepEqual(device.diff(keysSyx, ch1Syx), ['slot: keys -> user', 'pad 0: channel 2 -> 1']);
+    assert.deepEqual(device.diff(keysSyx, ch1Syx), ['slot: keys -> user', 'pad 81: channel 2 -> 1']);
 
     const ch1 = device.decode(ch1Syx);
     assert.equal(ch1.custom.pads[0].channel, 1);
     ch1.custom.pads[0].channel = 'global';
     const rebuiltGlobal = Buffer.concat(device.build(ch1));
-    assert.deepEqual(device.diff(ch1Syx, rebuiltGlobal), ['pad 0: channel 1 -> global']);
+    assert.deepEqual(device.diff(ch1Syx, rebuiltGlobal), ['pad 81: channel 1 -> global']);
   });
 
   it('refuses incomplete custom layouts, bad raw bytes, and mixed custom/LED diffs', () => {
@@ -63,9 +63,9 @@ describe('launchpad-mini-mk3 custom modes', () => {
     assert.throws(() => device.decode(Buffer.concat([syx, syx])));
   });
 
-  it("builds sparse 11..88 custom layouts identically to dumps/launchpad-mini-mk3/current.syx", () => {
+  it("builds sparse 11..88 custom layouts identically to custom-10-rig-user.syx", () => {
     const layout = JSON.parse(fs.readFileSync(path.join(__dirname, "../../../layouts/launchpad-mini-mk3/custom-user.json"), "utf8"));
-    const expected = fs.readFileSync(path.join(__dirname, "../../../dumps/launchpad-mini-mk3/current.syx"));
+    const expected = fs.readFileSync(path.join(FIXTURES, "custom-10-rig-user.syx"));
     assert.deepEqual(device.validate(layout), []);
     const built = Buffer.concat(device.build(layout));
     assert.deepEqual(built, expected);
@@ -73,6 +73,7 @@ describe('launchpad-mini-mk3 custom modes', () => {
 
   it("rejects invalid sparse positions and mismatched array pad indices", () => {
     assert.ok(device.validate({ custom: { slot: "user", name: "Bad", pads: { "99": { note: 60 } } } }).length > 0);
+    assert.ok(device.validate({ custom: { slot: "user", name: "Bad", pads: { "81": { note: 60, chanel: 3 } } } }).some((e) => e.includes("chanel")));
     const decoded = device.decode(fs.readFileSync(path.join(FIXTURES, "custom-09-ch1.syx")));
     decoded.custom.pads[0].index = 5;
     assert.ok(device.validate(decoded).some((e) => e.includes("index")));

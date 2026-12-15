@@ -15,7 +15,7 @@ Derived from Novation Components WebMIDI captures saved in `test/fixtures/custom
 | 13..13+N-1 | ASCII bytes | Mode name | All fixtures |
 | +0..+2 | `21 01 00` | 3-byte preamble before pad records | All fixtures |
 | next 640B | 64 × 10 bytes | Pad records (`00`..`3f`, top-left to bottom-right) | All fixtures |
-| tail | 33 bytes + `f7` | Trailing global/footer bytes + SysEx end | Unknown structure (preserved verbatim) |
+| tail | 32 bytes + `f7` | Trailing global/footer bytes + SysEx end | Unknown structure (preserved verbatim) |
 
 ## Pad record layout (10 bytes, stride 10)
 

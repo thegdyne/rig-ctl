@@ -1,4 +1,5 @@
 'use strict';
+const { indexToPos } = require("./lib/custom-mode");
 // Novation Launchpad Mini [MK3] behind the device contract (lib/device.js).
 const fs = require('node:fs');
 const path = require('node:path');
@@ -127,13 +128,13 @@ function diffCustom(a, b) {
     const pA = decA.pads[i];
     const pB = decB.pads[i];
     if (pA.note !== pB.note) {
-      lines.push(`pad ${i}: note ${pA.note} -> ${pB.note}`);
+      lines.push(`pad ${indexToPos(i)}: note ${pA.note} -> ${pB.note}`);
     }
     if (pA.channel !== pB.channel) {
-      lines.push(`pad ${i}: channel ${pA.channel} -> ${pB.channel}`);
+      lines.push(`pad ${indexToPos(i)}: channel ${pA.channel} -> ${pB.channel}`);
     }
     if (pA.colour !== pB.colour) {
-      lines.push(`pad ${i}: colour ${pA.colour} -> ${pB.colour}`);
+      lines.push(`pad ${indexToPos(i)}: colour ${pA.colour} -> ${pB.colour}`);
     }
   }
   if (Buffer.from(decA.tail).compare(Buffer.from(decB.tail)) !== 0) {
