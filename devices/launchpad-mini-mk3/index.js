@@ -1,3 +1,4 @@
+const { DeviceError } = require('../../lib/device');
 'use strict';
 // Novation Launchpad Mini [MK3] behind the device contract (lib/device.js).
 const fs = require('node:fs');
@@ -74,7 +75,7 @@ function check(input) {
 
 function pairs(input) {
   const errors = check(input);
-  if (errors.length) throw new Error(errors.join('; '));
+  if (errors.length) throw new DeviceError(errors.join('; '));
   return split(input).messages.map(protocol.parseLeds);
 }
 
@@ -85,11 +86,11 @@ function validate(layout) {
 
 function decode(input) {
   const errors = check(input);
-  if (errors.length) throw new Error(errors.join('; '));
+  if (errors.length) throw new DeviceError(errors.join('; '));
   const { messages } = split(input);
   if (messages.length && messages.every(isCustomMessage)) {
     if (messages.length > 1) {
-      throw new Error('custom-mode: expected a single custom mode SysEx message');
+      throw new DeviceError('custom-mode: expected a single custom mode SysEx message');
     }
     return customMode.parseCustomMode(messages[0]);
   }
@@ -99,11 +100,11 @@ function decode(input) {
 function build(layout) {
   if (isCustomLayout(layout)) {
     const errors = customMode.validateCustomLayout(layout);
-    if (errors.length) throw new Error(errors.join('\n'));
+    if (errors.length) throw new DeviceError(errors.join('\n'));
     return customMode.buildCustomMode(layout);
   }
   const errors = layouts.validate(layout);
-  if (errors.length) throw new Error(errors.join('\n'));
+  if (errors.length) throw new DeviceError(errors.join('\n'));
   return layout.pages.map((page) => protocol.setLeds(layouts.colours(page)));
 }
 
@@ -189,7 +190,7 @@ function diff(a, b) {
   const aCustom = msgsA.some(isCustomMessage);
   const bCustom = msgsB.some(isCustomMessage);
   if (aCustom !== bCustom) {
-    throw new Error('cannot diff a custom mode message against an LED message');
+    throw new DeviceError('cannot diff a custom mode message against an LED message');
   }
   if (aCustom && bCustom) {
     return diffCustom(a, b);

@@ -194,7 +194,9 @@ function parseCustomMode(message) {
         const on = bytes[pos + 9];
         const off = bytes[pos + 10];
         const mode = modeNibble === 0x00 ? 'momentary' : (on === off ? 'trigger' : 'toggle');
-        pads.push({ index: p, type: 'cc', mode, cc, on, off, channel, colour });
+        const pad = { index: p, type: 'cc', mode, cc, on, channel, colour };
+        if (mode !== 'trigger') pad.off = off;
+        pads.push(pad);
       } else if (widgetType === 0x03 && payloadLen === 9) {
         if (bytes[pos + 8] !== 0x00) {
           throw new Error(`custom-mode: pad ${p} pc has non-zero reserved byte`);
@@ -372,6 +374,12 @@ function validatePadFields(pad, prefix, errors, allowDefaults) {
     if (!isByte7(pad.cc)) errors.push(`${prefix}.cc: must be an integer 0..127`);
     if (pad.on !== undefined && !isByte7(pad.on)) errors.push(`${prefix}.on: must be an integer 0..127`);
     if (pad.off !== undefined && !isByte7(pad.off)) errors.push(`${prefix}.off: must be an integer 0..127`);
+    if (pad.mode === 'trigger' && pad.off !== undefined) {
+      errors.push(`${prefix}.off: not allowed on cc trigger`);
+    }
+    if (pad.mode === 'toggle' && (pad.on ?? 127) === (pad.off ?? 0)) {
+      errors.push(`${prefix}: cc toggle on and off values must differ (use mode "trigger" instead)`);
+    }
   } else if (type === 'pc') {
     if (!isByte7(pad.program)) errors.push(`${prefix}.program: must be an integer 0..127`);
   }

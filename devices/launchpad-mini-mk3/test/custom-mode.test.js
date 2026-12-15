@@ -332,3 +332,31 @@ require('node:test').test('custom mode: dumpName returns per-slot filename and n
   const led = device.build({ pages: [{ pads: { 11: { colour: 5 } } }] })[0];
   assert.equal(device.dumpName(led), null);
 });
+
+require('node:test').test('custom mode: rejects off on cc trigger, equal on/off on cc toggle, and throws DeviceError', () => {
+  const assert = require('node:assert/strict');
+  const device = require('../index.js');
+  const { DeviceError } = require('../../../lib/device');
+
+  const badTrigger = {
+    custom: {
+      slot: 'user',
+      name: 'Bad Trigger',
+      pads: { 81: { type: 'cc', mode: 'trigger', cc: 20, on: 100, off: 5, channel: 1, colour: 5 } },
+    },
+  };
+  assert.ok(device.validate(badTrigger).some((e) => e.includes('not allowed on cc trigger')));
+
+  const badToggle = {
+    custom: {
+      slot: 'user',
+      name: 'Bad Toggle',
+      pads: { 81: { type: 'cc', mode: 'toggle', cc: 20, on: 64, off: 64, channel: 1, colour: 5 } },
+    },
+  };
+  assert.ok(device.validate(badToggle).some((e) => e.includes('must differ')));
+
+  const custom = device.build({ custom: { slot: 'user', name: 'A', pads: { 11: { note: 36, colour: 5 } } } })[0];
+  const led = device.build({ pages: [{ pads: { 11: { colour: 5 } } }] })[0];
+  assert.throws(() => device.diff(custom, led), DeviceError);
+});
