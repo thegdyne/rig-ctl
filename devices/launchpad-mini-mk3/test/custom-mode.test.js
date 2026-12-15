@@ -62,4 +62,19 @@ describe('launchpad-mini-mk3 custom modes', () => {
     assert.equal(device.decode(rebuilt).custom.name, 'Renamed Mode');
     assert.throws(() => device.decode(Buffer.concat([syx, syx])));
   });
+
+  it("builds sparse 11..88 custom layouts identically to dumps/launchpad-mini-mk3/current.syx", () => {
+    const layout = JSON.parse(fs.readFileSync(path.join(__dirname, "../../../layouts/launchpad-mini-mk3/custom-user.json"), "utf8"));
+    const expected = fs.readFileSync(path.join(__dirname, "../../../dumps/launchpad-mini-mk3/current.syx"));
+    assert.deepEqual(device.validate(layout), []);
+    const built = Buffer.concat(device.build(layout));
+    assert.deepEqual(built, expected);
+  });
+
+  it("rejects invalid sparse positions and mismatched array pad indices", () => {
+    assert.ok(device.validate({ custom: { slot: "user", name: "Bad", pads: { "99": { note: 60 } } } }).length > 0);
+    const decoded = device.decode(fs.readFileSync(path.join(FIXTURES, "custom-09-ch1.syx")));
+    decoded.custom.pads[0].index = 5;
+    assert.ok(device.validate(decoded).some((e) => e.includes("index")));
+  });
 });

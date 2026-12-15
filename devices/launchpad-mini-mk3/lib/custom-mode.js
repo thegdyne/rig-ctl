@@ -9,13 +9,20 @@
 //   12:         name length (uint7)
 //   13..13+N-1: ASCII mode name
 //   +0..+2:     preamble 21 01 00
-//   next 640B:  64 pad records x 10 bytes (index 0..63)
-//   tail..end:  33-byte tail + f7
+//   next 640B:  64 pad records x 10 bytes (index 0..63, top-left to bottom-right)
+//   tail..end:  32-byte tail + f7
 
 const HEADER = [0xf0, 0x00, 0x20, 0x29, 0x02, 0x0d, 0x20, 0x00];
 const PAD_COUNT = 64;
 const PAD_RECORD_SIZE = 10;
 const PREAMBLE = [0x21, 0x01, 0x00];
+
+const DEFAULT_TAIL = [
+  0x40, 0x40, 0x40, 0x41, 0x40, 0x42, 0x40, 0x43,
+  0x40, 0x44, 0x40, 0x45, 0x40, 0x46, 0x40, 0x47,
+  0x00, 0x15, 0x01, 0x15, 0x02, 0x00, 0x06, 0x00,
+  0x07, 0x00, 0x08, 0x00, 0x05, 0x00, 0x04, 0x43,
+];
 
 const SLOT_TO_BYTE = {
   drums: 0x04,
@@ -31,6 +38,23 @@ const BYTE_TO_SLOT = {
 
 function isByte7(value) {
   return Number.isInteger(value) && value >= 0x00 && value <= 0x7f;
+}
+
+function posToIndex(key) {
+  if (!/^[1-8][1-8]$/.test(String(key))) return -1;
+  const pos = Number(key);
+  const row = Math.floor(pos / 10);
+  const col = pos % 10;
+  return (8 - row) * 8 + (col - 1);
+}
+
+function factoryPad(index) {
+  const row = Math.floor(index / 8);
+  const col = index % 8;
+  const note = col < 4
+    ? 64 - 4 * row + col
+    : 96 - 4 * row + (col - 4);
+  return { index, note, channel: 'global', colour: 0 };
 }
 
 function encodeChannel(channel) {
@@ -136,6 +160,30 @@ function parseCustomMode(message) {
   };
 }
 
+function validatePadFields(pad, prefix, errors, allowDefaults) {
+  if (!pad || typeof pad !== 'object' || Array.isArray(pad)) {
+    errors.push(`${prefix}: must be an object`);
+    return;
+  }
+  if (!allowDefaults || pad.note !== undefined) {
+    if (!isByte7(pad.note)) {
+      errors.push(`${prefix}.note: must be an integer 0..127`);
+    }
+  }
+  if (!allowDefaults || pad.colour !== undefined) {
+    if (!isByte7(pad.colour)) {
+      errors.push(`${prefix}.colour: must be an integer 0..127`);
+    }
+  }
+  if (!allowDefaults || pad.channel !== undefined) {
+    try {
+      encodeChannel(pad.channel);
+    } catch (err) {
+      errors.push(`${prefix}.channel: ${err.message}`);
+    }
+  }
+}
+
 function validateCustomLayout(layout) {
   const errors = [];
   if (!layout || typeof layout !== 'object' || !layout.custom || typeof layout.custom !== 'object') {
@@ -157,32 +205,51 @@ function validateCustomLayout(layout) {
       }
     }
   }
-  if (!Array.isArray(pads) || pads.length !== PAD_COUNT) {
-    errors.push(`custom.pads: must be an array of ${PAD_COUNT} pads`);
+
+  const isSparse = pads && typeof pads === 'object' && !Array.isArray(pads);
+  if (Array.isArray(pads)) {
+    if (pads.length !== PAD_COUNT) {
+      errors.push(`custom.pads: must be an array of ${PAD_COUNT} pads`);
+      return errors;
+    }
+    for (let i = 0; i < pads.length; i += 1) {
+      if (pads[i] && pads[i].index !== undefined && pads[i].index !== i) {
+        errors.push(`custom.pads[${i}].index: expected ${i}, got ${pads[i].index}`);
+      }
+      validatePadFields(pads[i], `custom.pads[${i}]`, errors, false);
+    }
+  } else if (isSparse) {
+    for (const [key, pad] of Object.entries(pads)) {
+      if (posToIndex(key) < 0) {
+        errors.push(`custom.pads.${key}: position must be 11..88 (row 1..8, col 1..8)`);
+        continue;
+      }
+      validatePadFields(pad, `custom.pads.${key}`, errors, true);
+    }
+  } else {
+    errors.push(`custom.pads: must be an array of ${PAD_COUNT} pads or a sparse object keyed by 11..88`);
     return errors;
   }
-  for (let i = 0; i < pads.length; i += 1) {
-    const pad = pads[i];
-    if (!pad || typeof pad !== 'object') {
-      errors.push(`custom.pads[${i}]: must be an object`);
-      continue;
+
+  if (tail !== undefined) {
+    if (!Array.isArray(tail) || tail.length === 0 || !tail.every(isByte7)) {
+      errors.push('custom.tail: must be a non-empty array of bytes in 0..127');
     }
-    if (!isByte7(pad.note)) {
-      errors.push(`custom.pads[${i}].note: must be an integer 0..127`);
-    }
-    if (!isByte7(pad.colour)) {
-      errors.push(`custom.pads[${i}].colour: must be an integer 0..127`);
-    }
-    try {
-      encodeChannel(pad.channel);
-    } catch (err) {
-      errors.push(`custom.pads[${i}].channel: ${err.message}`);
-    }
-  }
-  if (!Array.isArray(tail) || tail.length === 0 || !tail.every(isByte7)) {
+  } else if (!isSparse) {
     errors.push('custom.tail: must be a non-empty array of bytes in 0..127');
   }
+
   return errors;
+}
+
+function expandPads(pads) {
+  if (Array.isArray(pads)) return pads;
+  const full = Array.from({ length: PAD_COUNT }, (_, i) => factoryPad(i));
+  for (const [key, override] of Object.entries(pads)) {
+    const idx = posToIndex(key);
+    full[idx] = { ...full[idx], ...override, index: idx };
+  }
+  return full;
 }
 
 function buildCustomMode(layout) {
@@ -193,6 +260,9 @@ function buildCustomMode(layout) {
   const { slot, name, pads, tail } = layout.custom;
   const slotByte = SLOT_TO_BYTE[slot];
   const nameBytes = Array.from(Buffer.from(name, 'ascii'));
+  const resolvedPads = expandPads(pads);
+  const resolvedTail = tail || DEFAULT_TAIL;
+
   const out = [
     ...HEADER,
     0x45,
@@ -204,11 +274,11 @@ function buildCustomMode(layout) {
     ...PREAMBLE,
   ];
   for (let i = 0; i < PAD_COUNT; i += 1) {
-    const pad = pads[i];
+    const pad = resolvedPads[i];
     const [chanByte, flagByte] = encodeChannel(pad.channel);
     out.push(0x48, i, 0x01, pad.colour, 0x00, chanByte, flagByte, 0x00, 0x00, pad.note);
   }
-  out.push(...tail, 0xf7);
+  out.push(...resolvedTail, 0xf7);
   return [Buffer.from(out)];
 }
 
@@ -216,4 +286,5 @@ module.exports = {
   parseCustomMode,
   buildCustomMode,
   validateCustomLayout,
+  posToIndex,
 };
