@@ -63,19 +63,30 @@ describe('launchpad-mini-mk3 custom modes', () => {
     assert.throws(() => device.decode(Buffer.concat([syx, syx])));
   });
 
-  it("builds sparse 11..88 custom layouts identically to custom-10-rig-user.syx", () => {
-    const layout = JSON.parse(fs.readFileSync(path.join(__dirname, "../../../layouts/launchpad-mini-mk3/custom-user.json"), "utf8"));
-    const expected = fs.readFileSync(path.join(FIXTURES, "custom-10-rig-user.syx"));
+  it('builds sparse 11..88 custom layouts identically to custom-10-rig-user.syx', () => {
+    const layout = {
+      custom: {
+        slot: 'user',
+        name: 'Rig Test User',
+        pads: {
+          81: { note: 60, channel: 1, colour: 5 },
+          82: { note: 62, channel: 2, colour: 21 },
+        },
+      },
+    };
+    const expected = fs.readFileSync(path.join(FIXTURES, 'custom-10-rig-user.syx'));
     assert.deepEqual(device.validate(layout), []);
     const built = Buffer.concat(device.build(layout));
     assert.deepEqual(built, expected);
   });
 
-  it("rejects invalid sparse positions and mismatched array pad indices", () => {
-    assert.ok(device.validate({ custom: { slot: "user", name: "Bad", pads: { "99": { note: 60 } } } }).length > 0);
-    assert.ok(device.validate({ custom: { slot: "user", name: "Bad", pads: { "81": { note: 60, chanel: 3 } } } }).some((e) => e.includes("chanel")));
-    const decoded = device.decode(fs.readFileSync(path.join(FIXTURES, "custom-09-ch1.syx")));
+  it('rejects invalid sparse positions, unknown keys, and mismatched array pad indices', () => {
+    assert.ok(device.validate({ custom: { slot: 'user', name: 'Bad', pads: { 99: { note: 60 } } } }).length > 0);
+    assert.ok(device.validate({ custom: { slot: 'user', name: 'Bad', pads: { 81: { note: 60, chanel: 3 } } } }).some((e) => e.includes('chanel')));
+    assert.ok(device.validate({ custom: { slot: 'user', name: 'Bad', nmae: 'Y', pads: {} } }).some((e) => e.includes('nmae')));
+    assert.ok(device.validate({ custom: { slot: 'user', name: 'Bad', pads: {} }, pages: [] }).some((e) => e.includes('pages')));
+    const decoded = device.decode(fs.readFileSync(path.join(FIXTURES, 'custom-09-ch1.syx')));
     decoded.custom.pads[0].index = 5;
-    assert.ok(device.validate(decoded).some((e) => e.includes("index")));
+    assert.ok(device.validate(decoded).some((e) => e.includes('index')));
   });
 });

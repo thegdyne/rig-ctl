@@ -1,5 +1,4 @@
 'use strict';
-const { indexToPos } = require("./lib/custom-mode");
 // Novation Launchpad Mini [MK3] behind the device contract (lib/device.js).
 const fs = require('node:fs');
 const path = require('node:path');
@@ -7,7 +6,8 @@ const { parseArgs } = require('node:util');
 const midi = require('../../lib/midi-io.js');
 const protocol = require('./lib/protocol.js');
 const layouts = require('./lib/layout.js');
-const customMode = require('./lib/custom-mode.js');
+const customMode = require('./lib/custom-mode');
+const { indexToPos } = customMode;
 const { createLive } = require('./lib/live.js');
 
 const VIRTUAL = 'rig launchpad';

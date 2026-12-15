@@ -198,9 +198,20 @@ function validatePadFields(pad, prefix, errors, allowDefaults) {
 
 function validateCustomLayout(layout) {
   const errors = [];
-  if (!layout || typeof layout !== 'object' || !layout.custom || typeof layout.custom !== 'object') {
+  if (!layout || typeof layout !== 'object' || Array.isArray(layout) || !layout.custom || typeof layout.custom !== 'object' || Array.isArray(layout.custom)) {
     errors.push('custom: missing custom layout object');
     return errors;
+  }
+  for (const key of Object.keys(layout)) {
+    if (key !== 'custom') {
+      errors.push(`${key}: unknown top-level key`);
+    }
+  }
+  const allowedCustom = new Set(['slot', 'name', 'pads', 'tail']);
+  for (const key of Object.keys(layout.custom)) {
+    if (!allowedCustom.has(key)) {
+      errors.push(`custom.${key}: unknown field`);
+    }
   }
   const { slot, name, pads, tail } = layout.custom;
   if (!['drums', 'keys', 'user'].includes(slot)) {
