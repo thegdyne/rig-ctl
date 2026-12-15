@@ -283,6 +283,15 @@ async function live(args) {
   return 0;
 }
 
+function dumpName(input) {
+  const { messages } = split(input);
+  if (messages.length === 1 && isCustomMessage(messages[0])) {
+    const { slot } = customMode.parseCustomMode(messages[0]).custom;
+    return `current-${slot}.syx`;
+  }
+  return null;
+}
+
 module.exports = {
   id: 'launchpad-mini-mk3',
   name: 'Launchpad Mini [MK3]',
@@ -292,6 +301,7 @@ module.exports = {
   build,
   decode,
   diff,
+  dumpName,
   check,
   live: createLive,
   commands: { live },

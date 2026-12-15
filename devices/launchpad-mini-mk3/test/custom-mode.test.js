@@ -317,3 +317,18 @@ require('node:test').test('custom mode: check rejects multi-custom, mixed custom
   ]);
   assert.ok(device.check(patched).some((e) => e.includes('covered by fader 0')));
 });
+
+require('node:test').test('custom mode: dumpName returns per-slot filename and null for LED sends', () => {
+  const assert = require('node:assert/strict');
+  const device = require('../index.js');
+
+  for (const slot of ['drums', 'keys', 'user']) {
+    const built = device.build({
+      custom: { slot, name: `Test ${slot}`, pads: { 11: { note: 36, colour: 5 } } },
+    })[0];
+    assert.equal(device.dumpName(built), `current-${slot}.syx`);
+  }
+
+  const led = device.build({ pages: [{ pads: { 11: { colour: 5 } } }] })[0];
+  assert.equal(device.dumpName(led), null);
+});

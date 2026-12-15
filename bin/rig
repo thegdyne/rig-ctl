@@ -129,9 +129,12 @@ const commands = {
     const port = midi.send(bytes, { ...values, device });
     console.log(`sent ${file} to ${port}${on(values.host)}`);
 
-    const current = path.join(DUMPS, device.id, 'current.syx');
-    fs.mkdirSync(path.dirname(current), { recursive: true });
-    fs.writeFileSync(current, bytes);
+    const dumpFile = device.dumpName ? device.dumpName(bytes) : 'current.syx';
+    if (dumpFile) {
+      const current = path.join(DUMPS, device.id, dumpFile);
+      fs.mkdirSync(path.dirname(current), { recursive: true });
+      fs.writeFileSync(current, bytes);
+    }
   },
 
   async receive(device, args) {
