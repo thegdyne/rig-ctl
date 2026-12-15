@@ -1,17 +1,34 @@
 'use strict';
 // Novation Launchpad Mini [MK3] behind the device contract (lib/device.js).
 //
-// The device stores nothing that this module writes: build() gives one LED lighting
-// message per page of a live layout, and "rig launchpad-mini-mk3 live" plays it.
+// Live Programmer-mode layouts use pages and LED command 03h; custom mode
+// layouts use a "custom" object and SysEx prefix F0 00 20 29 02 0D 20 00.
 const fs = require('node:fs');
 const path = require('node:path');
 const { parseArgs } = require('node:util');
 const midi = require('../../lib/midi-io.js');
 const protocol = require('./lib/protocol.js');
 const layouts = require('./lib/layout.js');
+const customMode = require('./lib/custom-mode.js');
 const { createLive } = require('./lib/live.js');
 
 const VIRTUAL = 'rig launchpad';
+const CUSTOM_PREFIX = [0xf0, 0x00, 0x20, 0x29, 0x02, 0x0d, 0x20, 0x00];
+
+function isCustomLayout(layout) {
+  return Boolean(layout && typeof layout === 'object' && layout.custom);
+}
+
+function isCustomMessage(message) {
+  if (!Buffer.isBuffer(message) && !Array.isArray(message)) return false;
+  if (message.length < CUSTOM_PREFIX.length + 2 || message[message.length - 1] !== 0xf7) {
+    return false;
+  }
+  for (let i = 0; i < CUSTOM_PREFIX.length; i += 1) {
+    if (message[i] !== CUSTOM_PREFIX[i]) return false;
+  }
+  return true;
+}
 
 /** The F0 ... F7 messages in file bytes or a list of messages; errors for the rest. */
 function split(input) {
@@ -33,6 +50,14 @@ function check(input) {
   if (!messages.length) errors.push('no SysEx message');
   if (rest) errors.push(`${rest} bytes after the last message`);
   messages.forEach((message, i) => {
+    if (isCustomMessage(message)) {
+      try {
+        customMode.parseCustomMode(message);
+      } catch (error) {
+        errors.push(`message ${i + 1}: ${error.message}`);
+      }
+      return;
+    }
     try {
       protocol.parseLeds(message);
     } catch (error) {
@@ -49,9 +74,27 @@ function pairs(input) {
   return split(input).messages.map(protocol.parseLeds);
 }
 
-const decode = (input) => layouts.fromColours(pairs(input));
+function validate(layout) {
+  if (isCustomLayout(layout)) return customMode.validateCustomLayout(layout);
+  return layouts.validate(layout);
+}
+
+function decode(input) {
+  const { messages } = split(input);
+  if (messages.length && messages.every(isCustomMessage)) {
+    const errors = check(input);
+    if (errors.length) throw new Error(errors.join('; '));
+    return customMode.parseCustomMode(messages[0]);
+  }
+  return layouts.fromColours(pairs(input));
+}
 
 function build(layout) {
+  if (isCustomLayout(layout)) {
+    const errors = customMode.validateCustomLayout(layout);
+    if (errors.length) throw new Error(errors.join('\n'));
+    return customMode.buildCustomMode(layout);
+  }
   const errors = layouts.validate(layout);
   if (errors.length) throw new Error(errors.join('\n'));
   return layout.pages.map((page) => protocol.setLeds(layouts.colours(page)));
@@ -72,6 +115,23 @@ const ledName = (index) => {
 
 /** Colour differences; an LED a message does not mention counts as off. */
 function diff(a, b) {
+  const [msgsA, msgsB] = [split(a).messages, split(b).messages];
+  if (msgsA.some(isCustomMessage) || msgsB.some(isCustomMessage)) {
+    const [decA, decB] = [decode(a), decode(b)];
+    const lines = [];
+    if (decA.custom.slot !== decB.custom.slot) {
+      lines.push(`slot: ${decA.custom.slot} -> ${decB.custom.slot}`);
+    }
+    if (decA.custom.name !== decB.custom.name) {
+      lines.push(`name: "${decA.custom.name}" -> "${decB.custom.name}"`);
+    }
+    const lenA = decA.custom.raw ? decA.custom.raw.length : 0;
+    const lenB = decB.custom.raw ? decB.custom.raw.length : 0;
+    if (lenA !== lenB && !lines.length) {
+      lines.push(`payload length: ${lenA} -> ${lenB}`);
+    }
+    return lines;
+  }
   const [before, after] = [pairs(a), pairs(b)];
   const lines = [];
   for (let p = 0; p < Math.max(before.length, after.length); p++) {
@@ -166,7 +226,7 @@ module.exports = {
   name: 'Launchpad Mini [MK3]',
   // The MIDI interface, not the DAW one (p.6). ALSA may cut the name short.
   portMatch: /LPMiniMK3 MI/i,
-  validate: layouts.validate,
+  validate,
   build,
   decode,
   diff,
