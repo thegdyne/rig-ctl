@@ -270,6 +270,26 @@ function parseCustomMode(message) {
     throw new Error(`custom-mode: unexpected footer byte 15 (0x${footer[15].toString(16)})`);
   }
 
+  const seenNotes = new Set();
+  const seenCCs = new Set();
+  const seenPCs = new Set();
+  for (const pad of pads) {
+    if (pad.type === 'note') {
+      if (seenNotes.has(pad.note)) pad.allowDuplicate = true;
+      else seenNotes.add(pad.note);
+    } else if (pad.type === 'cc') {
+      if (seenCCs.has(pad.cc)) pad.allowDuplicate = true;
+      else seenCCs.add(pad.cc);
+    } else if (pad.type === 'pc') {
+      if (seenPCs.has(pad.program)) pad.allowDuplicate = true;
+      else seenPCs.add(pad.program);
+    }
+  }
+  for (const fader of faders) {
+    if (seenCCs.has(fader.cc)) fader.allowDuplicate = true;
+    else seenCCs.add(fader.cc);
+  }
+
   return {
     custom: {
       slot,
@@ -297,9 +317,9 @@ function validatePadFields(pad, prefix, errors, allowDefaults) {
   const baseAllowed = allowDefaults ? [] : ['index'];
   const typeAllowed = {
     empty: ['type'],
-    note: ['type', 'mode', 'note', 'channel', 'colour'],
-    cc: ['type', 'mode', 'cc', 'on', 'off', 'channel', 'colour'],
-    pc: ['type', 'program', 'channel', 'colour'],
+    note: ['type', 'mode', 'note', 'channel', 'colour', 'allowDuplicate'],
+    cc: ['type', 'mode', 'cc', 'on', 'off', 'channel', 'colour', 'allowDuplicate'],
+    pc: ['type', 'program', 'channel', 'colour', 'allowDuplicate'],
   };
   const allowed = new Set([...baseAllowed, ...typeAllowed[type]]);
   for (const key of Object.keys(pad)) {
@@ -322,13 +342,15 @@ function validatePadFields(pad, prefix, errors, allowDefaults) {
     }
   }
 
+  if (pad.allowDuplicate !== undefined && typeof pad.allowDuplicate !== 'boolean') {
+    errors.push(`${prefix}.allowDuplicate: must be a boolean`);
+  }
+
   if (type === 'note') {
     if (pad.mode !== undefined && !['momentary', 'toggle'].includes(pad.mode)) {
       errors.push(`${prefix}.mode: must be "momentary" or "toggle"`);
     }
-    if (!allowDefaults || pad.note !== undefined) {
-      if (!isByte7(pad.note)) errors.push(`${prefix}.note: must be an integer 0..127`);
-    }
+    if (!isByte7(pad.note)) errors.push(`${prefix}.note: must be an integer 0..127`);
   } else if (type === 'cc') {
     if (pad.mode !== undefined && !['momentary', 'toggle', 'trigger'].includes(pad.mode)) {
       errors.push(`${prefix}.mode: must be "momentary", "toggle", or "trigger"`);
@@ -346,7 +368,7 @@ function validateFader(fader, prefix, errors) {
     errors.push(`${prefix}: must be an object`);
     return;
   }
-  const allowed = new Set(['index', 'cc', 'channel', 'colour', 'bipolar']);
+  const allowed = new Set(['index', 'cc', 'channel', 'colour', 'bipolar', 'allowDuplicate']);
   for (const key of Object.keys(fader)) {
     if (!allowed.has(key)) errors.push(`${prefix}.${key}: unknown field`);
   }
@@ -359,6 +381,9 @@ function validateFader(fader, prefix, errors) {
   }
   if (fader.bipolar !== undefined && typeof fader.bipolar !== 'boolean') {
     errors.push(`${prefix}.bipolar: must be a boolean`);
+  }
+  if (fader.allowDuplicate !== undefined && typeof fader.allowDuplicate !== 'boolean') {
+    errors.push(`${prefix}.allowDuplicate: must be a boolean`);
   }
   if (fader.channel !== undefined) {
     try {
@@ -461,24 +486,62 @@ function validateCustomLayout(layout) {
     return errors;
   }
 
+  if (errors.length === 0) {
+    const primaryNote = new Map();
+    const primaryCC = new Map();
+    const primaryPC = new Map();
+    const entries = Array.isArray(pads)
+      ? pads.map((pad, i) => [`custom.pads[${i}]`, pad])
+      : Object.entries(pads).map(([k, pad]) => [`custom.pads.${k}`, pad]);
+
+    for (const [label, pad] of entries) {
+      if (pad.allowDuplicate) continue;
+      const type = pad.type ?? 'note';
+      if (type === 'note') {
+        if (primaryNote.has(pad.note)) {
+          errors.push(`${label}: duplicate note ${pad.note} (already used by ${primaryNote.get(pad.note)})`);
+        } else {
+          primaryNote.set(pad.note, label);
+        }
+      } else if (type === 'cc') {
+        if (primaryCC.has(pad.cc)) {
+          errors.push(`${label}: duplicate cc ${pad.cc} (already used by ${primaryCC.get(pad.cc)})`);
+        } else {
+          primaryCC.set(pad.cc, label);
+        }
+      } else if (type === 'pc') {
+        if (primaryPC.has(pad.program)) {
+          errors.push(`${label}: duplicate program ${pad.program} (already used by ${primaryPC.get(pad.program)})`);
+        } else {
+          primaryPC.set(pad.program, label);
+        }
+      }
+    }
+    for (let i = 0; i < (faders || []).length; i += 1) {
+      const fader = faders[i];
+      if (fader.allowDuplicate) continue;
+      const label = `custom.faders[${i}]`;
+      if (primaryCC.has(fader.cc)) {
+        errors.push(`${label}: duplicate cc ${fader.cc} (already used by ${primaryCC.get(fader.cc)})`);
+      } else {
+        primaryCC.set(fader.cc, label);
+      }
+    }
+  }
+
   return errors;
 }
 
 function expandPads(pads, faders, orientation) {
   if (Array.isArray(pads)) return pads;
-  const full = Array.from({ length: PAD_COUNT }, (_, i) => factoryPad(i));
-  for (const fader of faders || []) {
-    for (const idx of faderCoveredIndices(fader.index, orientation)) {
-      full[idx] = { index: idx, type: 'empty' };
-    }
-  }
+  const full = Array.from({ length: PAD_COUNT }, (_, i) => ({ index: i, type: 'empty' }));
   for (const [key, override] of Object.entries(pads)) {
     const idx = posToIndex(key);
     const type = override.type ?? 'note';
     if (type === 'empty') {
       full[idx] = { index: idx, type: 'empty' };
     } else if (type === 'note') {
-      full[idx] = { ...full[idx], ...override, type: 'note', mode: override.mode ?? 'momentary', index: idx };
+      full[idx] = { index: idx, type: 'note', mode: override.mode ?? 'momentary', note: override.note, channel: override.channel ?? 'global', colour: override.colour ?? 0 };
     } else if (type === 'cc') {
       const mode = override.mode ?? 'momentary';
       const on = override.on ?? 127;

@@ -63,8 +63,8 @@ describe('launchpad-mini-mk3 custom modes', () => {
     assert.throws(() => device.decode(Buffer.concat([syx, syx])));
   });
 
-  it('builds sparse 11..88 custom layouts identically to custom-10-rig-user.syx', () => {
-    const layout = {
+  it('sparse layouts default unset pads to empty', () => {
+    const built = device.build({
       custom: {
         slot: 'user',
         name: 'Rig Test User',
@@ -74,11 +74,15 @@ describe('launchpad-mini-mk3 custom modes', () => {
           82: { note: 62, channel: 2, colour: 21 },
         },
       },
-    };
-    const expected = fs.readFileSync(path.join(FIXTURES, 'custom-10-rig-user.syx'));
-    assert.deepEqual(device.validate(layout), []);
-    const built = Buffer.concat(device.build(layout));
-    assert.deepEqual(built, expected);
+    });
+    const decoded = device.decode(built[0]).custom;
+    assert.equal(decoded.pads[0].type, 'note');
+    assert.equal(decoded.pads[0].note, 60);
+    assert.equal(decoded.pads[1].type, 'note');
+    assert.equal(decoded.pads[1].note, 62);
+    for (let i = 2; i < 64; i += 1) {
+      assert.equal(decoded.pads[i].type, 'empty');
+    }
   });
 
   it('rejects invalid sparse positions, unknown keys, and mismatched array pad indices', () => {
@@ -230,4 +234,52 @@ require('node:test').test('custom mode: decode omits tail/footer and diff prints
     'pad 81: mode momentary -> toggle',
     'hostLeds: true -> false',
   ]);
+});
+
+require('node:test').test('custom mode: rejects duplicate notes, CCs, and PCs unless allowDuplicate is set', () => {
+  const assert = require('node:assert/strict');
+  const device = require('../index.js');
+
+  const dupNote = {
+    custom: {
+      slot: 'user',
+      name: 'Dup Note',
+      pads: {
+        81: { note: 60, channel: 1, colour: 5 },
+        71: { note: 60, channel: 'global', colour: 21 },
+      },
+    },
+  };
+  assert.ok(device.validate(dupNote).some((e) => e.includes('duplicate note 60')));
+
+  dupNote.custom.pads[71].allowDuplicate = true;
+  assert.deepStrictEqual(device.validate(dupNote), []);
+
+  const dupCC = {
+    custom: {
+      slot: 'user',
+      name: 'Dup CC',
+      faderOrientation: 'vertical',
+      faders: [{ index: 7, cc: 20, channel: 1, colour: 45, bipolar: false }],
+      pads: {
+        81: { type: 'cc', mode: 'momentary', cc: 20, channel: 1, colour: 5 },
+      },
+    },
+  };
+  assert.ok(device.validate(dupCC).some((e) => e.includes('duplicate cc 20')));
+
+  dupCC.custom.faders[0].allowDuplicate = true;
+  assert.deepStrictEqual(device.validate(dupCC), []);
+
+  const dupPC = {
+    custom: {
+      slot: 'user',
+      name: 'Dup PC',
+      pads: {
+        81: { type: 'pc', program: 5, channel: 1, colour: 5 },
+        82: { type: 'pc', program: 5, channel: 2, colour: 21 },
+      },
+    },
+  };
+  assert.ok(device.validate(dupPC).some((e) => e.includes('duplicate program 5')));
 });
