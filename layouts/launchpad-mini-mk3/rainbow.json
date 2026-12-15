@@ -1,0 +1,17 @@
+{
+  "custom": {
+    "slot": "user",
+    "name": "Rainbow",
+    "onColour": 3,
+    "pads": {
+      "81": { "note": 92, "colour": 5 }, "82": { "note": 93, "colour": 9 }, "83": { "note": 94, "colour": 13 }, "84": { "note": 95, "colour": 17 }, "85": { "note": 96, "colour": 21 }, "86": { "note": 97, "colour": 25 }, "87": { "note": 98, "colour": 29 }, "88": { "note": 99, "colour": 33 },
+      "71": { "note": 84, "colour": 9 }, "72": { "note": 85, "colour": 13 }, "73": { "note": 86, "colour": 17 }, "74": { "note": 87, "colour": 21 }, "75": { "note": 88, "colour": 25 }, "76": { "note": 89, "colour": 29 }, "77": { "note": 90, "colour": 33 }, "78": { "note": 91, "colour": 37 },
+      "61": { "note": 76, "colour": 13 }, "62": { "note": 77, "colour": 17 }, "63": { "note": 78, "colour": 21 }, "64": { "note": 79, "colour": 25 }, "65": { "note": 80, "colour": 29 }, "66": { "note": 81, "colour": 33 }, "67": { "note": 82, "colour": 37 }, "68": { "note": 83, "colour": 41 },
+      "51": { "note": 68, "colour": 17 }, "52": { "note": 69, "colour": 21 }, "53": { "note": 70, "colour": 25 }, "54": { "note": 71, "colour": 29 }, "55": { "note": 72, "colour": 33 }, "56": { "note": 73, "colour": 37 }, "57": { "note": 74, "colour": 41 }, "58": { "note": 75, "colour": 45 },
+      "41": { "note": 60, "colour": 21 }, "42": { "note": 61, "colour": 25 }, "43": { "note": 62, "colour": 29 }, "44": { "note": 63, "colour": 33 }, "45": { "note": 64, "colour": 37 }, "46": { "note": 65, "colour": 41 }, "47": { "note": 66, "colour": 45 }, "48": { "note": 67, "colour": 49 },
+      "31": { "note": 52, "colour": 25 }, "32": { "note": 53, "colour": 29 }, "33": { "note": 54, "colour": 33 }, "34": { "note": 55, "colour": 37 }, "35": { "note": 56, "colour": 41 }, "36": { "note": 57, "colour": 45 }, "37": { "note": 58, "colour": 49 }, "38": { "note": 59, "colour": 53 },
+      "21": { "note": 44, "colour": 29 }, "22": { "note": 45, "colour": 33 }, "23": { "note": 46, "colour": 37 }, "24": { "note": 47, "colour": 41 }, "25": { "note": 48, "colour": 45 }, "26": { "note": 49, "colour": 49 }, "27": { "note": 50, "colour": 53 }, "28": { "note": 51, "colour": 57 },
+      "11": { "note": 36, "colour": 33 }, "12": { "note": 37, "colour": 37 }, "13": { "note": 38, "colour": 41 }, "14": { "note": 39, "colour": 45 }, "15": { "note": 40, "colour": 49 }, "16": { "note": 41, "colour": 53 }, "17": { "note": 42, "colour": 57 }, "18": { "note": 43, "colour": 5 }
+    }
+  }
+}
