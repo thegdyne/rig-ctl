@@ -145,7 +145,12 @@ function diffCustom(a, b) {
 /** Colour differences; an LED a message does not mention counts as off. */
 function diff(a, b) {
   const [msgsA, msgsB] = [split(a).messages, split(b).messages];
-  if (msgsA.some(isCustomMessage) || msgsB.some(isCustomMessage)) {
+  const aCustom = msgsA.some(isCustomMessage);
+  const bCustom = msgsB.some(isCustomMessage);
+  if (aCustom !== bCustom) {
+    throw new Error("cannot diff a custom mode message against an LED message");
+  }
+  if (aCustom && bCustom) {
     return diffCustom(a, b);
   }
   const [before, after] = [pairs(a), pairs(b)];

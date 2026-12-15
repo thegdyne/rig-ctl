@@ -1,6 +1,6 @@
 # Launchpad Mini [MK3] under rig-ctl
 
-Live Programmer mode, written from Novation's guide only (`vendor/README.md`). Custom modes are not done.
+Live Programmer mode, written from Novation's guide only (`vendor/README.md`). Custom mode upload/decode/diff is implemented (hardware check pending).
 
     rig launchpad-mini-mk3 live layouts/launchpad-mini-mk3/test.json [--verbose]
 

@@ -1,29 +1,32 @@
 # Launchpad Mini MK3 Custom Mode SysEx Format
 
-Captured from Novation Components via WebMIDI on 2026-12-15 (`novation.txt`).
+Derived from Novation Components WebMIDI captures saved in `test/fixtures/custom-*.syx`.
 
 ## Frame layout
 
-| Offset | Bytes | Meaning | Status |
+| Offset | Bytes | Meaning | Evidence |
 |---|---|---|---|
-| 0..5 | `f0 00 20 29 02 0d` | Novation Launchpad Mini MK3 SysEx header | Confirmed (01-08) |
-| 6..7 | `20 00` | Custom mode prefix | Confirmed (01-08) |
-| 8..9 | `45 40` (upload), `40 40` (get out), `10 40` (get in) | Command / direction tag | Confirmed (01-08) |
-| 10 | `04` = User (slot 3), `05` = Keys (slot 2) | Target slot byte on uploads | Confirmed (02-07 vs 08-slot) |
-| 11 | `20` | Section marker before name length | Confirmed (01-08) |
-| 12 | `N` (uint7) | ASCII name byte length (`0x15` = 21, `0x10` = 16) | Confirmed (02-drums, 04-user, 05-note) |
-| 13..13+N-1 | ASCII bytes | Mode name (may be truncated by Components) | Confirmed (02-drums, 04-user, 05-note) |
-| after name | 10 bytes x 64 pads | Pad configuration records (`00`..`3f`) | Confirmed (02, 04-08) |
-| tail | trailing bytes + `f7` | Footer / global settings + SysEx end | Assumed (exact footer split) |
+| 0..5 | `f0 00 20 29 02 0d` | Novation Launchpad Mini MK3 SysEx header | All fixtures (`02`, `04`–`09`) |
+| 6..7 | `20 00` | Custom mode prefix | All fixtures (`02`, `04`–`09`) |
+| 8..9 | `45 40` | Custom mode upload command | All fixtures (`02`, `04`–`09`) |
+| 10 | `04` = drums (slot 1), `05` = keys (slot 2), `06` = user (slot 3) | Target custom mode slot | `02`/`04`–`07` (`04`), `08` (`05`), `09` (`06`) |
+| 11 | `20` | Marker before name length | All fixtures |
+| 12 | `N` (uint7) | ASCII name length (`0x15` = 21, `0x10` = 16) | `02`/`04` (`0x15`), `05`–`09` (`0x10`) |
+| 13..13+N-1 | ASCII bytes | Mode name | All fixtures |
+| +0..+2 | `21 01 00` | 3-byte preamble before pad records | All fixtures |
+| next 640B | 64 × 10 bytes | Pad records (`00`..`3f`, top-left to bottom-right) | All fixtures |
+| tail | 33 bytes + `f7` | Trailing global/footer bytes + SysEx end | Unknown structure (preserved verbatim) |
 
 ## Pad record layout (10 bytes, stride 10)
 
-| Record offset | Observed values | Meaning | Status |
+| Record offset | Observed values | Meaning | Evidence |
 |---|---|---|---|
-| +0..+1 | e.g. `00 48` / `40 48` | Record header / type flags | Confirmed (02, 04-08) |
-| +2 | `00`..`3f` | Pad index (64 pads) | Confirmed (02, 04-08) |
-| +3 | `01` | Pad active / note mode flag | Confirmed (02, 04-08) |
-| +4 | `00` -> `01` (04->05), `6c` (07) | Note / colour byte (verify exact UI edit) | Partially confirmed (05-note, 07-colour) |
-| +5 | `00` | Secondary note/behaviour byte | Assumed |
-| +6 | `10` -> `11` (05->06) | MIDI channel (`0x10` = Global, `0x11` = ch 2 / 1-based) | Confirmed (05-note vs 06-chan) |
-| +7..+9 | `00 00 00` (or `15 10 48` in 02-drums) | Colour / velocity / LED fields | Partially confirmed (02-drums, 07-colour) |
+| +0 | `48` | Record marker | All 64 pads in all fixtures |
+| +1 | `00`..`3f` | Pad index (0..63, left-to-right, top-to-bottom) | All fixtures |
+| +2 | `01` | Active / note pad flag | All fixtures |
+| +3 | `00`..`7f` | Colour palette index (`00` → `6c` in `07`; 4 quadrants `38/10/0d/28` in `02`) | `02`, `06` → `07` |
+| +4 | `00` | Reserved (rejected if non-zero) | All fixtures |
+| +5 | `10`..`1f` | MIDI channel (`0x10 + (ch - 1)`) | `05` (`10`), `06` (`11`), `09` (`10`) |
+| +6 | `40` or `00` | Global flag (`40` = Global, `00` = explicit channel) | `05` (`40`), `06` (`00`), `09` (`00`) |
+| +7..+8 | `00 00` | Reserved (rejected if non-zero) | All fixtures |
+| +9 | `00`..`7f` | MIDI note number (`40` → `41` in `04` → `05`) | `04` → `05` |

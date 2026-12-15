@@ -10,35 +10,48 @@ const FIXTURES = path.join(__dirname, 'fixtures');
 describe('launchpad-mini-mk3 custom modes', () => {
   it('round-trips every captured custom mode fixture', () => {
     const files = fs.readdirSync(FIXTURES).filter((f) => f.startsWith('custom-') && f.endsWith('.syx')).sort();
-    assert.ok(files.length > 0);
+    assert.ok(files.length >= 7);
     for (const file of files) {
       const raw = fs.readFileSync(path.join(FIXTURES, file));
       assert.deepEqual(device.check(raw), []);
       const decoded = device.decode(raw);
       assert.equal(decoded.custom.pads.length, 64);
+      assert.equal(decoded.custom.pads[0]._meta, undefined);
       const rebuilt = Buffer.concat(device.build(decoded));
       assert.deepEqual(rebuilt, raw);
     }
   });
 
-  it('diffs note, channel, colour, and slot changes per pad', () => {
+  it('diffs note, channel (including ch 1 vs global), colour, and slot changes', () => {
     const userSyx = fs.readFileSync(path.join(FIXTURES, 'custom-04-user.syx'));
     const noteSyx = fs.readFileSync(path.join(FIXTURES, 'custom-05-note.syx'));
     const chanSyx = fs.readFileSync(path.join(FIXTURES, 'custom-06-chan.syx'));
     const colourSyx = fs.readFileSync(path.join(FIXTURES, 'custom-07-colour.syx'));
     const keysSyx = fs.readFileSync(path.join(FIXTURES, 'custom-08-keys.syx'));
+    const ch1Syx = fs.readFileSync(path.join(FIXTURES, 'custom-09-ch1.syx'));
 
     assert.ok(device.diff(userSyx, noteSyx).includes('pad 0: note 64 -> 65'));
     assert.ok(device.diff(noteSyx, chanSyx).includes('pad 0: channel global -> 2'));
     assert.ok(device.diff(chanSyx, colourSyx).includes('pad 0: colour 0 -> 108'));
-    assert.deepEqual(device.diff(colourSyx, keysSyx), ['slot: user -> keys']);
+    assert.deepEqual(device.diff(colourSyx, keysSyx), ['slot: drums -> keys']);
+    assert.deepEqual(device.diff(keysSyx, ch1Syx), ['slot: keys -> user', 'pad 0: channel 2 -> 1']);
+
+    const ch1 = device.decode(ch1Syx);
+    assert.equal(ch1.custom.pads[0].channel, 1);
+    ch1.custom.pads[0].channel = 'global';
+    const rebuiltGlobal = Buffer.concat(device.build(ch1));
+    assert.deepEqual(device.diff(ch1Syx, rebuiltGlobal), ['pad 0: channel 1 -> global']);
   });
 
-  it('refuses incomplete custom layouts and invalid raw bytes', () => {
+  it('refuses incomplete custom layouts, bad raw bytes, and mixed custom/LED diffs', () => {
     assert.ok(device.validate({ custom: { slot: 'user', name: 'Breaks' } }).length > 0);
     assert.throws(() => device.build({ custom: { slot: 'user', name: 'Breaks' } }));
     assert.ok(device.validate({ custom: { raw: [999, 'x'] } }).length > 0);
     assert.ok(device.check(Buffer.from('f0002029020d200045400420024142f7', 'hex')).length > 0);
+
+    const customSyx = fs.readFileSync(path.join(FIXTURES, 'custom-09-ch1.syx'));
+    const ledSyx = device.protocol.setLeds([[11, 5]]);
+    assert.throws(() => device.diff(customSyx, ledSyx), /cannot diff a custom mode message against an LED message/);
   });
 
   it('applies name edits on decoded layouts and rejects multi-message custom decode', () => {
