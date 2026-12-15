@@ -53,15 +53,6 @@ function indexToPos(index) {
   return row * 10 + col;
 }
 
-function factoryPad(index) {
-  const row = Math.floor(index / 8);
-  const col = index % 8;
-  const note = col < 4
-    ? 64 - 4 * row + col
-    : 96 - 4 * row + (col - 4);
-  return { index, type: 'note', mode: 'momentary', note, channel: 'global', colour: 0 };
-}
-
 function encodeChannelNibble(channel, highNibble, extraFlag = 0x00) {
   if (channel === 'global' || channel === undefined) {
     return [highNibble, 0x40 | extraFlag];

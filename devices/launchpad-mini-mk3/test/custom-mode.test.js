@@ -379,3 +379,16 @@ require('node:test').test('layouts: every launchpad-mini-mk3 layout validates, b
     assert.deepStrictEqual(device.check(Buffer.concat(msgs)), [], `${file} failed check`);
   }
 });
+
+require('node:test').test('custom mode: sparse rainbow layout matches hardware-verified built-19-rainbow.syx', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const assert = require('node:assert/strict');
+  const device = require('../index.js');
+
+  const layout = JSON.parse(
+    fs.readFileSync(path.resolve(__dirname, '../../../layouts/launchpad-mini-mk3/rainbow.json'), 'utf8')
+  );
+  const expected = fs.readFileSync(path.join(__dirname, 'fixtures/built-19-rainbow.syx'));
+  assert.deepStrictEqual(Buffer.concat(device.build(layout)), expected);
+});

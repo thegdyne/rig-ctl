@@ -1,9 +1,9 @@
-const { DeviceError } = require('../../lib/device');
 'use strict';
 // Novation Launchpad Mini [MK3] behind the device contract (lib/device.js).
 const fs = require('node:fs');
 const path = require('node:path');
 const { parseArgs } = require('node:util');
+const { DeviceError } = require('../../lib/device.js');
 const midi = require('../../lib/midi-io.js');
 const protocol = require('./lib/protocol.js');
 const layouts = require('./lib/layout.js');
