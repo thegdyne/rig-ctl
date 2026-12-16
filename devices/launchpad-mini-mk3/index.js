@@ -162,14 +162,20 @@ function diffCustom(a, b) {
       continue;
     }
     if (pA.type === 'empty') continue;
-    if (pA.mode !== pB.mode) lines.push(`pad ${pos}: mode ${pA.mode} -> ${pB.mode}`);
+    const modeA = pA.type === 'pc' ? undefined : (pA.mode ?? 'momentary');
+    const modeB = pB.type === 'pc' ? undefined : (pB.mode ?? 'momentary');
+    const chA = pA.channel ?? 'global';
+    const chB = pB.channel ?? 'global';
+    const colA = pA.colour ?? 0;
+    const colB = pB.colour ?? 0;
+    if (modeA !== modeB) lines.push(`pad ${pos}: mode ${modeA} -> ${modeB}`);
     if (pA.note !== pB.note) lines.push(`pad ${pos}: note ${pA.note} -> ${pB.note}`);
     if (pA.cc !== pB.cc) lines.push(`pad ${pos}: cc ${pA.cc} -> ${pB.cc}`);
     if (pA.on !== pB.on) lines.push(`pad ${pos}: on ${pA.on} -> ${pB.on}`);
     if (pA.off !== pB.off) lines.push(`pad ${pos}: off ${pA.off} -> ${pB.off}`);
     if (pA.program !== pB.program) lines.push(`pad ${pos}: program ${pA.program} -> ${pB.program}`);
-    if (pA.channel !== pB.channel) lines.push(`pad ${pos}: channel ${pA.channel} -> ${pB.channel}`);
-    if (pA.colour !== pB.colour) lines.push(`pad ${pos}: colour ${pA.colour} -> ${pB.colour}`);
+    if (chA !== chB) lines.push(`pad ${pos}: channel ${chA} -> ${chB}`);
+    if (colA !== colB) lines.push(`pad ${pos}: colour ${colA} -> ${colB}`);
   }
   const fA = new Map((decA.faders || []).map((f) => [f.index, f]));
   const fB = new Map((decB.faders || []).map((f) => [f.index, f]));

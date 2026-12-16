@@ -301,6 +301,10 @@ function parseCustomMode(message) {
   for (const pad of pads) {
     if (pad.type === 'empty') continue;
     const { index, ...rest } = pad;
+    if (rest.mode === 'momentary') delete rest.mode;
+    if (rest.channel === 'global') delete rest.channel;
+    if (rest.colour === 0) delete rest.colour;
+    if (rest.type === 'cc' && rest.mode === 'trigger') delete rest.off;
     sparsePads[indexToPos(index)] = rest;
   }
 

@@ -24,6 +24,7 @@ function setup(t, amidi) {
     RIG_DUMPS: path.join(dir, 'dumps'),
   };
   return {
+    dir,
     current: path.join(dir, 'dumps', 'midimix', 'current.syx'),
     rig: (...args) => spawnSync(process.execPath, [RIG, ...args], { env, encoding: 'utf8' }),
   };
@@ -115,4 +116,26 @@ test('build, decode, check, diff: round-trip and exit codes', (t) => {
   fs.writeFileSync(modJson, JSON.stringify(layout));
   assert.equal(rig('midimix', 'build', modJson, '-o', modSyx).status, 0);
   assert.equal(rig('midimix', 'diff', syxPath, modSyx).status, 1);
+});
+
+test('send: launchpad-mini-mk3 gates on --yes and tracks per-slot dumps', (t) => {
+  const { dir, rig } = setup(t, listing('IO  hw:1,0,0  Launchpad Mini MK3 LPMiniMK3 MI'));
+  const userA = path.join(__dirname, '..', 'devices/launchpad-mini-mk3/test/fixtures/custom-04-user.syx');
+  const userB = path.join(__dirname, '..', 'devices/launchpad-mini-mk3/test/fixtures/custom-05-note.syx');
+  const slotDump = path.join(dir, 'dumps/launchpad-mini-mk3/current-drums.syx');
+
+  const dry = rig('launchpad-mini-mk3', 'send', userA, '--host', 'synth');
+  assert.equal(dry.status, 1, dry.stderr);
+  assert.match(dry.stdout, /no current-drums\.syx to diff against/);
+  assert.match(dry.stdout, /not sent/);
+  assert.ok(!fs.existsSync(slotDump));
+
+  const sent = rig('launchpad-mini-mk3', 'send', userA, '--host', 'synth', '--yes');
+  assert.equal(sent.status, 0, sent.stderr);
+  assert.deepEqual(fs.readFileSync(slotDump), fs.readFileSync(userA));
+
+  const diffDry = rig('launchpad-mini-mk3', 'send', userB, '--host', 'synth');
+  assert.equal(diffDry.status, 1, diffDry.stderr);
+  assert.match(diffDry.stdout, /pad 81: note 64 -> 65/);
+  assert.match(diffDry.stdout, /not sent/);
 });
