@@ -11,7 +11,7 @@
 // (lib/protocol.js) and optionally one action:
 //
 //   { "note": n, "channel": c, "velocity": v }      note on while held (velocity 127)
-//   { "cc": n, "channel": c, "value": v, "off": o }  v (127) on press, o (0) on release
+//   { "cc": n, "channel": c, "on": v, "off": o }     v (127) on press, o (0) on release
 //   { "page": "name" or number from 1 }              switch page
 const protocol = require('./protocol.js');
 
@@ -20,7 +20,7 @@ const isObject = (value) => value !== null && typeof value === 'object' && !Arra
 
 const ACTION_KEYS = {
   note: ['note', 'channel', 'velocity'],
-  cc: ['cc', 'channel', 'value', 'off'],
+  cc: ['cc', 'channel', 'on', 'off'],
   page: ['page'],
 };
 

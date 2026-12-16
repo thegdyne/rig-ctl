@@ -18,7 +18,7 @@ clears the LEDs and returns the Launchpad to Live mode. `--verbose` prints each 
 - Pads are numbered row then column, row 1 at the bottom: `11` bottom left, `88` top right (guide p.10).
 - `top` runs left to right, `side` top to bottom; `null` leaves a button dark.
 - Colour: palette entry 0-127 (p.11), `{"rgb":[r,g,b]}` 0-127, `{"pulse":n}`, `{"flash":n,"alt":n}` (p.12, p.14).
-- Action: `note` (on while held, `velocity` default 127), `cc` (`value` default 127 on press, `off` default 0 on
+- Action: `note` (on while held, `velocity` default 127), `cc` (`on` default 127 on press, `off` default 0 on
   release), or `page` (a page name, or number from 1).
 
 `build` writes one LED message per page. It carries colours only, so `decode` gives a layout without actions.

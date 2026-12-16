@@ -14,7 +14,7 @@ function messages(action) {
     };
   }
   return {
-    press: Buffer.from([0xb0 | channel, action.cc, action.value ?? 127]),
+    press: Buffer.from([0xb0 | channel, action.cc, action.on ?? 127]),
     release: Buffer.from([0xb0 | channel, action.cc, action.off ?? 0]),
   };
 }
