@@ -15,8 +15,12 @@ describe('launchpad-mini-mk3 custom modes', () => {
       const raw = fs.readFileSync(path.join(FIXTURES, file));
       assert.deepEqual(device.check(raw), []);
       const decoded = device.decode(raw);
-      assert.equal(decoded.custom.pads.length, 64);
-      assert.equal(decoded.custom.pads[0]._meta, undefined);
+      assert.equal(typeof decoded.custom.pads, 'object');
+      assert.equal(Array.isArray(decoded.custom.pads), false);
+      for (const pad of Object.values(decoded.custom.pads)) {
+        assert.notEqual(pad.type, 'empty');
+        assert.equal(pad._meta, undefined);
+      }
       const rebuilt = Buffer.concat(device.build(decoded));
       assert.deepEqual(rebuilt, raw);
     }
@@ -37,8 +41,8 @@ describe('launchpad-mini-mk3 custom modes', () => {
     assert.deepEqual(device.diff(keysSyx, ch1Syx), ['slot: keys -> user', 'pad 81: channel 2 -> 1']);
 
     const ch1 = device.decode(ch1Syx);
-    assert.equal(ch1.custom.pads[0].channel, 1);
-    ch1.custom.pads[0].channel = 'global';
+    assert.equal(ch1.custom.pads['81'].channel, 1);
+    ch1.custom.pads['81'].channel = 'global';
     const rebuiltGlobal = Buffer.concat(device.build(ch1));
     assert.deepEqual(device.diff(ch1Syx, rebuiltGlobal), ['pad 81: channel 1 -> global']);
   });
@@ -76,13 +80,11 @@ describe('launchpad-mini-mk3 custom modes', () => {
       },
     });
     const decoded = device.decode(built[0]).custom;
-    assert.equal(decoded.pads[0].type, 'note');
-    assert.equal(decoded.pads[0].note, 60);
-    assert.equal(decoded.pads[1].type, 'note');
-    assert.equal(decoded.pads[1].note, 62);
-    for (let i = 2; i < 64; i += 1) {
-      assert.equal(decoded.pads[i].type, 'empty');
-    }
+    assert.deepEqual(Object.keys(decoded.pads), ['81', '82']);
+    assert.equal(decoded.pads['81'].type, 'note');
+    assert.equal(decoded.pads['81'].note, 60);
+    assert.equal(decoded.pads['82'].type, 'note');
+    assert.equal(decoded.pads['82'].note, 62);
   });
 
   it('rejects invalid sparse positions, unknown keys, and mismatched array pad indices', () => {
@@ -90,9 +92,9 @@ describe('launchpad-mini-mk3 custom modes', () => {
     assert.ok(device.validate({ custom: { slot: 'user', name: 'Bad', pads: { 81: { note: 60, chanel: 3 } } } }).some((e) => e.includes('chanel')));
     assert.ok(device.validate({ custom: { slot: 'user', name: 'Bad', nmae: 'Y', pads: {} } }).some((e) => e.includes('nmae')));
     assert.ok(device.validate({ custom: { slot: 'user', name: 'Bad', pads: {} }, pages: [] }).some((e) => e.includes('pages')));
-    const decoded = device.decode(fs.readFileSync(path.join(FIXTURES, 'custom-09-ch1.syx')));
-    decoded.custom.pads[0].index = 5;
-    assert.ok(device.validate(decoded).some((e) => e.includes('index')));
+    const arrPads = Array.from({ length: 64 }, (_, i) => ({ index: i, type: 'empty' }));
+    arrPads[0].index = 5;
+    assert.ok(device.validate({ custom: { slot: 'user', name: 'Bad', pads: arrPads } }).some((e) => e.includes('index')));
   });
 });
 
@@ -147,12 +149,12 @@ require('node:test').test('custom mode: sparse build supports cc, pc, toggle, fa
   const decoded = device.decode(syx).custom;
   assert.equal(decoded.onColour, 5);
   assert.equal(decoded.faderOrientation, 'vertical');
-  assert.equal(decoded.pads[0].type, 'empty'); // covered by vertical fader 0
-  assert.equal(decoded.pads[1].mode, 'toggle');
-  assert.equal(decoded.pads[2].type, 'cc');
-  assert.equal(decoded.pads[3].mode, 'toggle');
-  assert.equal(decoded.pads[4].mode, 'trigger');
-  assert.equal(decoded.pads[5].type, 'pc');
+  assert.equal(decoded.pads['81'], undefined); // covered by vertical fader 0
+  assert.equal(decoded.pads['82'].mode, 'toggle');
+  assert.equal(decoded.pads['83'].type, 'cc');
+  assert.equal(decoded.pads['84'].mode, 'toggle');
+  assert.equal(decoded.pads['85'].mode, 'trigger');
+  assert.equal(decoded.pads['86'].type, 'pc');
   assert.deepStrictEqual(decoded.faders, [{ index: 0, cc: 23, channel: 1, colour: 5, bipolar: true }]);
 });
 

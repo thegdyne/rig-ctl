@@ -297,6 +297,13 @@ function parseCustomMode(message) {
     else seenCCs.add(fader.cc);
   }
 
+  const sparsePads = {};
+  for (const pad of pads) {
+    if (pad.type === 'empty') continue;
+    const { index, ...rest } = pad;
+    sparsePads[indexToPos(index)] = rest;
+  }
+
   return {
     custom: {
       slot,
@@ -304,7 +311,7 @@ function parseCustomMode(message) {
       onColour: footer[1],
       faderOrientation: footer[13] === 0x01 ? 'vertical' : 'horizontal',
       hostLeds: Boolean(footer[15] & 0x01),
-      pads,
+      pads: sparsePads,
       faders,
     },
   };

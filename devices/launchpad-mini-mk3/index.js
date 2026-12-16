@@ -153,10 +153,10 @@ function diffCustom(a, b) {
   if (decA.faderOrientation !== decB.faderOrientation) {
     lines.push(`faderOrientation: ${decA.faderOrientation} -> ${decB.faderOrientation}`);
   }
-  for (let i = 0; i < decA.pads.length; i += 1) {
-    const pA = decA.pads[i];
-    const pB = decB.pads[i];
+  for (let i = 0; i < 64; i += 1) {
     const pos = indexToPos(i);
+    const pA = decA.pads[pos] || { type: 'empty' };
+    const pB = decB.pads[pos] || { type: 'empty' };
     if (pA.type !== pB.type) {
       lines.push(`pad ${pos}: ${describePad(pA)} -> ${describePad(pB)}`);
       continue;
