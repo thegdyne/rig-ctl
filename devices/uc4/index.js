@@ -132,55 +132,13 @@ function fromMap(args) {
   return uc4ctl(['from-map', ...args, ...extra]);
 }
 
-function send(args, { dumps }) {
-  const { values, positionals } = parseArgs({
-    args,
-    allowPositionals: true,
-    options: {
-      port: { type: 'string' },
-      host: { type: 'string' },
-      local: { type: 'boolean' },
-      yes: { type: 'boolean' },
-    },
-  });
-  if (positionals.length !== 1) {
-    console.error('usage: rig uc4 send <file.syx> [--port <port>] [--host <ssh host>] [--yes]');
-    return 2;
-  }
-  const [file] = positionals;
-  const dump = fs.readFileSync(file);
-  const errors = check(dump);
-  if (errors.length) {
-    console.error(`${file} is not a valid UC4 dump:\n  ${errors.slice(0, 10).join('\n  ')}`);
-    return 2;
-  }
-
-  const current = path.join(dumps, 'uc4', 'current.syx');
-  if (!values.yes) {
-    const known = fs.existsSync(current);
-    const lines = CFG.diffDumps(fs.readFileSync(known ? current : FACTORY), dump);
-    console.log(`diff ${known ? current : FACTORY} -> ${file}:`);
-    for (const line of lines) console.log(`  ${line}`);
-    console.log(`${lines.length || 'no'} difference${lines.length === 1 ? '' : 's'}`);
-    if (!known) console.log('note: no current.syx, so this is against factory, not the UC4');
-    console.log(`not sent. After approval: rig uc4 send ${file} --yes`);
-    return 1;
-  }
-
-  const host = values.local ? undefined : values.host;
-  console.log(`sending ${file} (${dump.length} bytes, about 32 s)`);
-  const port = midi.send(dump, { device: module.exports, port: values.port, host });
-  fs.mkdirSync(path.dirname(current), { recursive: true });
-  fs.writeFileSync(current, dump);
-  console.log(`sent to ${port}${host ? ` on ${host}` : ''}`);
-  return 0;
-}
-
 module.exports = {
   id: 'uc4',
   name: 'Faderfox UC4',
   portMatch: /faderfox uc4/i,
   dumpLength: UC4.DUMP_LENGTH,
+  factory: FACTORY,
+  sendNote: 'about 32 s',
   validate,
   build: (layout, base) => [apply(layout, base)],
   decode,
@@ -193,6 +151,5 @@ module.exports = {
     check: (args) => uc4ctl(['check', ...args]),
     get: (args) => uc4ctl(['get', ...args]),
     'from-map': fromMap,
-    send,
   },
 };

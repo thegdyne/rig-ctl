@@ -14,15 +14,15 @@ const USAGE = `usage:
   rig <device> decode <file>             print as layout JSON
   rig <device> diff <a> <b>              exit 1 if different
   rig <device> check <file>
-  rig <device> send <file> [--port <port>] [--host <ssh host>]
-      also copies what was sent to dumps/<device>/current.syx
+  rig <device> send <file> [--port <port>] [--host <ssh host>] [--local] [--yes]
+      without --yes, shows the diff and sends nothing;
+      with --yes, sends and copies what was sent to dumps/<device>/current.syx
   rig <device> receive [-o file] [--port <port>] [--host <ssh host>] [--timeout <s>]
       waits for a dump started on the device; saves current.syx and a dated copy
   rig <device> listen [--port <port>] [--host <ssh host>]
   rig <device> ports [--host <ssh host>]
 
-rig uc4 build, decode, diff, check, get, send and from-map take uc4ctl's arguments;
-send needs --yes (without it, the diff is shown and nothing is sent).
+rig uc4 build, decode, diff, check, get and from-map take uc4ctl's arguments.
 
 rig launchpad-mini-mk3 live <layout.json> [--verbose]
       runs the layout on the Launchpad until Ctrl-C; MIDI out on "rig launchpad"`;
@@ -120,18 +120,52 @@ const commands = {
   },
 
   send(device, args) {
-    const { values, positionals } = portArgs(args, { allowPositionals: true });
+    const { values, positionals } = parseArgs({
+      args,
+      allowPositionals: true,
+      options: {
+        port: { type: 'string' },
+        host: { type: 'string' },
+        local: { type: 'boolean' },
+        yes: { type: 'boolean' },
+      },
+    });
     if (positionals.length !== 1) fail(USAGE);
     const [file] = positionals;
     let messages = split(readChecked(device, file));
     if (device.toDevice) messages = messages.map((m) => device.toDevice(m));
     const bytes = Buffer.concat(messages);
-    const port = midi.send(bytes, { ...values, device });
-    console.log(`sent ${file} to ${port}${on(values.host)}`);
 
     const dumpFile = device.dumpName ? device.dumpName(bytes) : 'current.syx';
-    if (dumpFile) {
-      const current = path.join(DUMPS, device.id, dumpFile);
+    const current = dumpFile ? path.join(DUMPS, device.id, dumpFile) : null;
+
+    if (!values.yes) {
+      const hasCurrent = Boolean(current && fs.existsSync(current));
+      const base = hasCurrent ? current : device.factory;
+      if (base) {
+        const lines = device.diff(fs.readFileSync(base), bytes);
+        console.log(`diff ${base} -> ${file}:`);
+        for (const line of lines) console.log(`  ${line}`);
+        console.log(`${lines.length || 'no'} difference${lines.length === 1 ? '' : 's'}`);
+        if (!hasCurrent) {
+          console.log(`note: no ${dumpFile}, so this is against factory, not the ${device.name}`);
+        }
+      } else {
+        console.log(`note: no ${dumpFile || 'saved dump'} to diff against`);
+      }
+      console.log(`not sent. After approval: rig ${device.id} send ${file} --yes`);
+      process.exitCode = 1;
+      return;
+    }
+
+    const host = values.local ? undefined : values.host;
+    if (device.sendNote) {
+      console.log(`sending ${file} (${bytes.length} bytes, ${device.sendNote})`);
+    }
+    const port = midi.send(bytes, { port: values.port, host, device });
+    console.log(`sent ${file} to ${port}${on(host)}`);
+
+    if (current) {
       fs.mkdirSync(path.dirname(current), { recursive: true });
       fs.writeFileSync(current, bytes);
     }

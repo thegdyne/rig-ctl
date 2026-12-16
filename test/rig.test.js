@@ -40,17 +40,28 @@ test('devices: says whether each is connected', (t) => {
   assert.match(broken.rig('devices', '--host', 'synth').stdout, /^launchpad-mini-mk3  unknown \(.*no sound.*\nmidimix  unknown \(.*\nuc4  unknown/);
 });
 
-test('send: records the bytes as sent, and only after a successful send', (t) => {
+test('send: gates on --yes, records the bytes as sent, and only after a successful send', (t) => {
   const failing = setup(t, 'if [ "$1" = -l ]; then echo "IO  hw:1,0,0  MIDI Mix"; else exit 1; fi');
-  assert.equal(failing.rig('midimix', 'send', BASE, '--host', 'synth').status, 2);
+  assert.equal(failing.rig('midimix', 'send', BASE, '--host', 'synth', '--yes').status, 2);
   assert.ok(!fs.existsSync(failing.current));
 
   const working = setup(t, listing('IO  hw:1,0,0  MIDI Mix'));
-  const result = working.rig('midimix', 'send', BASE, '--host', 'synth');
+  const dry = working.rig('midimix', 'send', BASE, '--host', 'synth');
+  assert.equal(dry.status, 1, dry.stderr);
+  assert.match(dry.stdout, /no current\.syx to diff against/);
+  assert.match(dry.stdout, /not sent/);
+  assert.ok(!fs.existsSync(working.current));
+
+  const result = working.rig('midimix', 'send', BASE, '--host', 'synth', '--yes');
   assert.equal(result.status, 0, result.stderr);
   const expected = fs.readFileSync(BASE);
   expected[4] = 0x64;
   assert.deepEqual(fs.readFileSync(working.current), expected);
+
+  const again = working.rig('midimix', 'send', BASE, '--host', 'synth');
+  assert.equal(again.status, 1, again.stderr);
+  assert.match(again.stdout, /no differences/);
+  assert.match(again.stdout, /not sent/);
 });
 
 test('listen: prints what the input port receives', (t) => {

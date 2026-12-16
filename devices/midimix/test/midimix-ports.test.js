@@ -109,7 +109,7 @@ test('no port, or more than one, sends nothing', () => {
 test('cli: send forces command 0x64, ports marks MIDI Mix', () => {
   const cli = (...args) => spawnSync(process.execPath, [RIG, 'midimix', ...args], { encoding: 'utf8' });
 
-  const result = cli('send', BASE, '--host', 'synth');
+  const result = cli('send', BASE, '--host', 'synth', '--yes');
   assert.equal(result.status, 0, result.stderr);
   assert.equal(sent()[4], 0x64);
   assert.deepEqual(sent(), message());
