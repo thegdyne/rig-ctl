@@ -224,7 +224,7 @@ require('node:test').test('custom mode: decode omits tail/footer and diff prints
   const assert = require('node:assert/strict');
   const device = require('../index.js');
   const dir = path.join(__dirname, 'fixtures');
-  const m10 = fs.readFileSync(path.join(dir, 'custom-10-rig-user.syx'));
+  const m10 = fs.readFileSync(path.join(dir, 'custom-10-host-leds.syx'));
   const m11 = fs.readFileSync(path.join(dir, 'custom-11-toggle.syx'));
   const dec = device.decode(m10).custom;
   assert.equal('tail' in dec, false);
@@ -290,7 +290,7 @@ require('node:test').test('custom mode: check rejects multi-custom, mixed custom
   const assert = require('node:assert/strict');
   const device = require('../index.js');
   const dir = path.join(__dirname, 'fixtures');
-  const m10 = fs.readFileSync(path.join(dir, 'custom-10-rig-user.syx'));
+  const m10 = fs.readFileSync(path.join(dir, 'custom-10-host-leds.syx'));
   const m14 = fs.readFileSync(path.join(dir, 'custom-14-pc.syx'));
   const led = device.build({ pages: [{ pads: { 11: { colour: 5 } } }] })[0];
 
