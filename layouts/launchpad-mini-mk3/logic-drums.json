@@ -1,0 +1,32 @@
+{
+  "custom": {
+    "slot": "drums",
+    "name": "Logic Drums",
+    "onColour": 3,
+    "faderOrientation": "vertical",
+    "pads": {
+      "11": { "note": 36, "channel": 10, "colour": 5 },
+      "12": { "note": 37, "channel": 10, "colour": 9 },
+      "13": { "note": 38, "channel": 10, "colour": 9 },
+      "14": { "note": 39, "channel": 10, "colour": 13 },
+      "21": { "note": 40, "channel": 10, "colour": 9 },
+      "22": { "note": 41, "channel": 10, "colour": 45 },
+      "23": { "note": 42, "channel": 10, "colour": 21 },
+      "24": { "note": 43, "channel": 10, "colour": 45 },
+      "31": { "note": 44, "channel": 10, "colour": 21 },
+      "32": { "note": 45, "channel": 10, "colour": 45 },
+      "33": { "note": 46, "channel": 10, "colour": 21 },
+      "34": { "note": 47, "channel": 10, "colour": 45 },
+      "41": { "note": 48, "channel": 10, "colour": 45 },
+      "42": { "note": 49, "channel": 10, "colour": 53 },
+      "43": { "note": 50, "channel": 10, "colour": 45 },
+      "44": { "note": 51, "channel": 10, "colour": 53 }
+    },
+    "faders": [
+      { "index": 4, "cc": 20, "channel": 10, "colour": 37, "bipolar": false },
+      { "index": 5, "cc": 21, "channel": 10, "colour": 37, "bipolar": false },
+      { "index": 6, "cc": 22, "channel": 10, "colour": 37, "bipolar": false },
+      { "index": 7, "cc": 23, "channel": 10, "colour": 37, "bipolar": false }
+    ]
+  }
+}
