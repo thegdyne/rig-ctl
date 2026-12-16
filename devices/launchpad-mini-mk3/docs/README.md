@@ -71,5 +71,5 @@ Custom mode SysEx messages (`F0 00 20 29 02 0D 20 00 ...`) are parsed, validated
 - **Also seen:** a toggle left on keeps its note on; the factory Drums pad playing that note showed the Drums mode's on colour.
 
 ## Hardware check (2026-12-16)
-- **CC LED behaviour:** Verified on hardware — CC momentary shows own colour at rest / `onColour` while held; CC toggle shows own colour when off / `onColour` when on; CC trigger shows own colour until first pressed, then stays `onColour`.
+- **CC LED behaviour:** Verified on hardware — CC momentary shows own colour at rest / `onColour` while held; CC toggle shows own colour when off / `onColour` when on; CC trigger and PC (pad 83, yellow/13) show own colour until first pressed, then stay `onColour`.
 - **Logic Pro drums:** Built and sent `layouts/launchpad-mini-mk3/logic-drums.json` (4×4 GM notes 36–51 + 4 vertical faders CC 20–23, channel 10) to the `drums` slot; recorded in `dumps/launchpad-mini-mk3/current-drums.syx`. Tested in Logic Pro and works.

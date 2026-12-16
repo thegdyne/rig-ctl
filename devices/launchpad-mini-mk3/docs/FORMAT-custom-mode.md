@@ -51,8 +51,7 @@ Each record starts with `0x40 + payloadLen`, followed by `<index>`:
 - Note pads show their own colour at rest and `onColour` while pressed or toggled on. Every pad with the same note lights with them, including notes held from another mode.
 - CC momentary pads show their own colour at rest and `onColour` while held.
 - CC toggle pads show their own colour when off and `onColour` when toggled on.
-- CC trigger pads show their own colour until first pressed, then stay `onColour`.
-- PC pads show `onColour` at rest and when pressed.
+- CC trigger and PC pads show their own colour until first pressed, then stay `onColour`.
 - `hostLeds: true` (footer byte 15 bit 0) leaves all pads dark for the host to light.
 
 ## Fixture note
