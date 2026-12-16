@@ -69,3 +69,7 @@ Custom mode SysEx messages (`F0 00 20 29 02 0D 20 00 ...`) are parsed, validated
 - **Observed (device):** bipolar fader lit from the centre (4 pads at full value), in colour 45 (blue). All pads were dark.
 - **Cause of dark pads:** footer byte 15 was `0x43`, copied from the factory User mode. The same three-pad layout stayed dark with `43` and lit red, green and yellow with `42`. Now `hostLeds`, default false.
 - **Also seen:** a toggle left on keeps its note on; the factory Drums pad playing that note showed the Drums mode's on colour.
+
+## Hardware check (2026-12-16)
+- **CC LED behaviour:** Verified on hardware — CC momentary shows own colour at rest / `onColour` while held; CC toggle shows own colour when off / `onColour` when on; CC trigger shows own colour until first pressed, then stays `onColour`.
+- **Logic Pro drums:** Built and sent `layouts/launchpad-mini-mk3/logic-drums.json` (4×4 GM notes 36–51 + 4 vertical faders CC 20–23, channel 10) to the `drums` slot; recorded in `dumps/launchpad-mini-mk3/current-drums.syx`. Tested in Logic Pro and works.
