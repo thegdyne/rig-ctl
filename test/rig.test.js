@@ -82,3 +82,37 @@ test('unknown device or command exits 2', (t) => {
   assert.equal(rig('nothing', 'check', BASE).status, 2);
   assert.equal(rig('midimix', 'receive').status, 2);
 });
+
+test('build, decode, check, diff: round-trip and exit codes', (t) => {
+  const { rig } = setup(t, 'exit 0');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rig-cli-'));
+  t.after(() => fs.rmSync(dir, { recursive: true }));
+
+  const decoded = rig('midimix', 'decode', BASE);
+  assert.equal(decoded.status, 0, decoded.stderr);
+  const layoutPath = path.join(dir, 'layout.json');
+  fs.writeFileSync(layoutPath, decoded.stdout);
+
+  const syxPath = path.join(dir, 'out.syx');
+  const built = rig('midimix', 'build', layoutPath, '-o', syxPath);
+  assert.equal(built.status, 0, built.stderr);
+  assert.equal(rig('midimix', 'check', syxPath).status, 0);
+  assert.equal(rig('midimix', 'diff', BASE, syxPath).status, 0);
+
+  // Overwriting the input layout is refused
+  assert.equal(rig('midimix', 'build', layoutPath, '-o', layoutPath).status, 2);
+
+  // Corrupt file fails check with exit 1
+  const badPath = path.join(dir, 'bad.syx');
+  fs.writeFileSync(badPath, Buffer.from([0x00, 0x01]));
+  assert.equal(rig('midimix', 'check', badPath).status, 1);
+
+  // Modified layout diffs with exit 1
+  const layout = JSON.parse(decoded.stdout);
+  layout.strips['1'].fader.cc = (layout.strips['1'].fader.cc + 1) % 128;
+  const modJson = path.join(dir, 'mod.json');
+  const modSyx = path.join(dir, 'mod.syx');
+  fs.writeFileSync(modJson, JSON.stringify(layout));
+  assert.equal(rig('midimix', 'build', modJson, '-o', modSyx).status, 0);
+  assert.equal(rig('midimix', 'diff', syxPath, modSyx).status, 1);
+});
