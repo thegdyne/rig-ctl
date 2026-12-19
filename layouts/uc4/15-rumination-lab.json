@@ -1,0 +1,1388 @@
+{
+  "setup": 15,
+  "label": "Rumination Lab",
+  "groups": {
+    "1": {
+      "name": "LAb1",
+      "encoders": {
+        "1": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 21,
+          "min": 0,
+          "max": 127
+        },
+        "2": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 22,
+          "min": 0,
+          "max": 127
+        },
+        "3": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 23,
+          "min": 0,
+          "max": 127
+        },
+        "4": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 24,
+          "min": 0,
+          "max": 127
+        },
+        "5": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 25,
+          "min": 0,
+          "max": 127
+        },
+        "6": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 26,
+          "min": 0,
+          "max": 127
+        },
+        "7": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 27,
+          "min": 0,
+          "max": 127
+        },
+        "8": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 28,
+          "min": 0,
+          "max": 127
+        }
+      },
+      "push": {
+        "1": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 111,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary"
+        },
+        "2": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 112,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary"
+        },
+        "3": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 113,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary"
+        },
+        "4": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 114,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary"
+        },
+        "5": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 115,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary"
+        },
+        "6": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 116,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary"
+        },
+        "7": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 117,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary"
+        },
+        "8": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 118,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary"
+        }
+      },
+      "green": {
+        "1": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 81,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary",
+          "display": "Std"
+        },
+        "2": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 82,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary",
+          "display": "Std"
+        },
+        "3": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 83,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary",
+          "display": "Std"
+        },
+        "4": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 84,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary",
+          "display": "Std"
+        },
+        "5": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 85,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary",
+          "display": "Std"
+        },
+        "6": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 86,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary",
+          "display": "Std"
+        },
+        "7": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 87,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary",
+          "display": "Std"
+        },
+        "8": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 99,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary",
+          "display": "Std"
+        }
+      },
+      "faders": {
+        "1": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 51,
+          "min": 0,
+          "max": 127
+        },
+        "2": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 52,
+          "min": 0,
+          "max": 127
+        },
+        "3": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 53,
+          "min": 0,
+          "max": 127
+        },
+        "4": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 54,
+          "min": 0,
+          "max": 127
+        },
+        "5": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 55,
+          "min": 0,
+          "max": 127
+        },
+        "6": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 56,
+          "min": 0,
+          "max": 127
+        },
+        "7": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 57,
+          "min": 0,
+          "max": 127
+        },
+        "8": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 58,
+          "min": 0,
+          "max": 127
+        }
+      },
+      "fader9": {
+        "channel": 15,
+        "cc": 59,
+        "min": 0,
+        "max": 127
+      }
+    },
+    "2": {
+      "name": "LAb2",
+      "encoders": {
+        "1": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 41,
+          "min": 0,
+          "max": 127
+        },
+        "2": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 42,
+          "min": 0,
+          "max": 127
+        },
+        "3": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 43,
+          "min": 0,
+          "max": 127
+        },
+        "4": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 44,
+          "min": 0,
+          "max": 127
+        },
+        "5": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 45,
+          "min": 0,
+          "max": 127
+        },
+        "6": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 46,
+          "min": 0,
+          "max": 127
+        },
+        "7": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 47,
+          "min": 0,
+          "max": 127
+        },
+        "8": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 48,
+          "min": 0,
+          "max": 127
+        }
+      },
+      "push": {
+        "1": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 91,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary"
+        },
+        "2": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 92,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary"
+        },
+        "3": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 93,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary"
+        },
+        "4": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 94,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary"
+        },
+        "5": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 95,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary"
+        },
+        "6": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 96,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary"
+        },
+        "7": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 97,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary"
+        },
+        "8": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 98,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary"
+        }
+      },
+      "green": {
+        "1": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 101,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary",
+          "display": "Std"
+        },
+        "2": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 102,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary",
+          "display": "Std"
+        },
+        "3": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 103,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary",
+          "display": "Std"
+        },
+        "4": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 104,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary",
+          "display": "Std"
+        },
+        "5": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 105,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary",
+          "display": "Std"
+        },
+        "6": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 106,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary",
+          "display": "Std"
+        },
+        "7": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 107,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary",
+          "display": "Std"
+        },
+        "8": {
+          "channel": 15,
+          "type": "CC",
+          "cc": 99,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary",
+          "display": "Std"
+        }
+      },
+      "faders": {
+        "1": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 71,
+          "min": 0,
+          "max": 127
+        },
+        "2": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 72,
+          "min": 0,
+          "max": 127
+        },
+        "3": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 73,
+          "min": 0,
+          "max": 127
+        },
+        "4": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 74,
+          "min": 0,
+          "max": 127
+        },
+        "5": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 75,
+          "min": 0,
+          "max": 127
+        },
+        "6": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 76,
+          "min": 0,
+          "max": 127
+        },
+        "7": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 77,
+          "min": 0,
+          "max": 127
+        },
+        "8": {
+          "channel": 15,
+          "type": "CCAb",
+          "cc": 78,
+          "min": 0,
+          "max": 127
+        }
+      },
+      "fader9": {
+        "channel": 15,
+        "cc": 59,
+        "min": 0,
+        "max": 127
+      }
+    },
+    "3": {
+      "encoders": {
+        "1": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "2": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "3": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "4": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "5": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "6": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "7": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "8": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        }
+      },
+      "push": {
+        "1": {
+          "type": "OFF"
+        },
+        "2": {
+          "type": "OFF"
+        },
+        "3": {
+          "type": "OFF"
+        },
+        "4": {
+          "type": "OFF"
+        },
+        "5": {
+          "type": "OFF"
+        },
+        "6": {
+          "type": "OFF"
+        },
+        "7": {
+          "type": "OFF"
+        },
+        "8": {
+          "type": "OFF"
+        }
+      },
+      "green": {
+        "1": {
+          "type": "OFF"
+        },
+        "2": {
+          "type": "OFF"
+        },
+        "3": {
+          "type": "OFF"
+        },
+        "4": {
+          "type": "OFF"
+        },
+        "5": {
+          "type": "OFF"
+        },
+        "6": {
+          "type": "OFF"
+        },
+        "7": {
+          "type": "OFF"
+        },
+        "8": {
+          "type": "OFF"
+        }
+      },
+      "faders": {
+        "1": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "2": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "3": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "4": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "5": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "6": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "7": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "8": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        }
+      },
+      "fader9": {
+        "channel": 16,
+        "cc": 3
+      }
+    },
+    "4": {
+      "encoders": {
+        "1": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "2": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "3": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "4": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "5": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "6": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "7": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "8": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        }
+      },
+      "push": {
+        "1": {
+          "type": "OFF"
+        },
+        "2": {
+          "type": "OFF"
+        },
+        "3": {
+          "type": "OFF"
+        },
+        "4": {
+          "type": "OFF"
+        },
+        "5": {
+          "type": "OFF"
+        },
+        "6": {
+          "type": "OFF"
+        },
+        "7": {
+          "type": "OFF"
+        },
+        "8": {
+          "type": "OFF"
+        }
+      },
+      "green": {
+        "1": {
+          "type": "OFF"
+        },
+        "2": {
+          "type": "OFF"
+        },
+        "3": {
+          "type": "OFF"
+        },
+        "4": {
+          "type": "OFF"
+        },
+        "5": {
+          "type": "OFF"
+        },
+        "6": {
+          "type": "OFF"
+        },
+        "7": {
+          "type": "OFF"
+        },
+        "8": {
+          "type": "OFF"
+        }
+      },
+      "faders": {
+        "1": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "2": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "3": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "4": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "5": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "6": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "7": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "8": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        }
+      },
+      "fader9": {
+        "channel": 16,
+        "cc": 3
+      }
+    },
+    "5": {
+      "encoders": {
+        "1": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "2": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "3": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "4": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "5": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "6": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "7": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "8": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        }
+      },
+      "push": {
+        "1": {
+          "type": "OFF"
+        },
+        "2": {
+          "type": "OFF"
+        },
+        "3": {
+          "type": "OFF"
+        },
+        "4": {
+          "type": "OFF"
+        },
+        "5": {
+          "type": "OFF"
+        },
+        "6": {
+          "type": "OFF"
+        },
+        "7": {
+          "type": "OFF"
+        },
+        "8": {
+          "type": "OFF"
+        }
+      },
+      "green": {
+        "1": {
+          "type": "OFF"
+        },
+        "2": {
+          "type": "OFF"
+        },
+        "3": {
+          "type": "OFF"
+        },
+        "4": {
+          "type": "OFF"
+        },
+        "5": {
+          "type": "OFF"
+        },
+        "6": {
+          "type": "OFF"
+        },
+        "7": {
+          "type": "OFF"
+        },
+        "8": {
+          "type": "OFF"
+        }
+      },
+      "faders": {
+        "1": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "2": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "3": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "4": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "5": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "6": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "7": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "8": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        }
+      },
+      "fader9": {
+        "channel": 16,
+        "cc": 3
+      }
+    },
+    "6": {
+      "encoders": {
+        "1": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "2": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "3": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "4": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "5": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "6": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "7": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "8": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        }
+      },
+      "push": {
+        "1": {
+          "type": "OFF"
+        },
+        "2": {
+          "type": "OFF"
+        },
+        "3": {
+          "type": "OFF"
+        },
+        "4": {
+          "type": "OFF"
+        },
+        "5": {
+          "type": "OFF"
+        },
+        "6": {
+          "type": "OFF"
+        },
+        "7": {
+          "type": "OFF"
+        },
+        "8": {
+          "type": "OFF"
+        }
+      },
+      "green": {
+        "1": {
+          "type": "OFF"
+        },
+        "2": {
+          "type": "OFF"
+        },
+        "3": {
+          "type": "OFF"
+        },
+        "4": {
+          "type": "OFF"
+        },
+        "5": {
+          "type": "OFF"
+        },
+        "6": {
+          "type": "OFF"
+        },
+        "7": {
+          "type": "OFF"
+        },
+        "8": {
+          "type": "OFF"
+        }
+      },
+      "faders": {
+        "1": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "2": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "3": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "4": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "5": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "6": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "7": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "8": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        }
+      },
+      "fader9": {
+        "channel": 16,
+        "cc": 3
+      }
+    },
+    "7": {
+      "encoders": {
+        "1": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "2": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "3": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "4": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "5": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "6": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "7": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "8": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        }
+      },
+      "push": {
+        "1": {
+          "type": "OFF"
+        },
+        "2": {
+          "type": "OFF"
+        },
+        "3": {
+          "type": "OFF"
+        },
+        "4": {
+          "type": "OFF"
+        },
+        "5": {
+          "type": "OFF"
+        },
+        "6": {
+          "type": "OFF"
+        },
+        "7": {
+          "type": "OFF"
+        },
+        "8": {
+          "type": "OFF"
+        }
+      },
+      "green": {
+        "1": {
+          "type": "OFF"
+        },
+        "2": {
+          "type": "OFF"
+        },
+        "3": {
+          "type": "OFF"
+        },
+        "4": {
+          "type": "OFF"
+        },
+        "5": {
+          "type": "OFF"
+        },
+        "6": {
+          "type": "OFF"
+        },
+        "7": {
+          "type": "OFF"
+        },
+        "8": {
+          "type": "OFF"
+        }
+      },
+      "faders": {
+        "1": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "2": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "3": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "4": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "5": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "6": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "7": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "8": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        }
+      },
+      "fader9": {
+        "channel": 16,
+        "cc": 3
+      }
+    },
+    "8": {
+      "encoders": {
+        "1": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "2": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "3": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "4": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "5": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "6": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "7": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "8": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        }
+      },
+      "push": {
+        "1": {
+          "type": "OFF"
+        },
+        "2": {
+          "type": "OFF"
+        },
+        "3": {
+          "type": "OFF"
+        },
+        "4": {
+          "type": "OFF"
+        },
+        "5": {
+          "type": "OFF"
+        },
+        "6": {
+          "type": "OFF"
+        },
+        "7": {
+          "type": "OFF"
+        },
+        "8": {
+          "type": "OFF"
+        }
+      },
+      "green": {
+        "1": {
+          "type": "OFF"
+        },
+        "2": {
+          "type": "OFF"
+        },
+        "3": {
+          "type": "OFF"
+        },
+        "4": {
+          "type": "OFF"
+        },
+        "5": {
+          "type": "OFF"
+        },
+        "6": {
+          "type": "OFF"
+        },
+        "7": {
+          "type": "OFF"
+        },
+        "8": {
+          "type": "OFF"
+        }
+      },
+      "faders": {
+        "1": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "2": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "3": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "4": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "5": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "6": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "7": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        },
+        "8": {
+          "channel": 16,
+          "type": "CCAb",
+          "cc": 3
+        }
+      },
+      "fader9": {
+        "channel": 16,
+        "cc": 3
+      }
+    }
+  }
+}

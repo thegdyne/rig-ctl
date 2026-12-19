@@ -1,0 +1,7 @@
+{
+  "name": "Rumination Lab",
+  "layouts": {
+    "uc4": "layouts/uc4/15-rumination-lab.json"
+  },
+  "note": "Select setup 15 on the UC4. For sketches and any new plugin."
+}
