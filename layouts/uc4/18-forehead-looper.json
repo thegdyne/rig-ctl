@@ -412,9 +412,11 @@
           "cc": 3
         },
         "8": {
-          "channel": 16,
+          "channel": 13,
           "type": "CCAb",
-          "cc": 3
+          "cc": 49,
+          "min": 0,
+          "max": 127
         }
       },
       "fader9": {
