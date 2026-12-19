@@ -2,13 +2,22 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const readline = require('node:readline');
 const { parseArgs } = require('node:util');
 const devices = require('../lib/device.js');
 const midi = require('../lib/midi-io.js');
+const patches = require('../lib/patch.js');
 
 const USAGE = `usage:
   rig devices [--host <ssh host>]
       list device modules and whether each is connected
+  rig patch list
+      a patch names one layout per device: patches/<name>.json
+  rig patch diff <name>
+      what the patch would change, against dumps/
+  rig patch load <name> [--host <ssh host>] [--force] [--yes]
+      without --yes, the same as diff; with --yes, sends to each device that differs;
+      --force does not trust dumps/: it rereads, or resends to, devices that match
   rig <device> build <layout.json> [--file] [-o out]
       writes out/<layout>.syx; --file writes the device's editor file instead
   rig <device> decode <file>             print as layout JSON
@@ -27,10 +36,11 @@ rig uc4 build, decode, diff, check, get and from-map take uc4ctl's arguments.
 rig launchpad-mini-mk3 live <layout.json> [--verbose]
       runs the layout on the Launchpad until Ctrl-C; MIDI out on "rig launchpad"`;
 
-// RIG_DUMPS and RIG_OUT let tests run without touching the real record of what is on a
-// device.
+// RIG_DUMPS, RIG_OUT and RIG_PATCHES let tests run without touching the real record of
+// what is on a device, or depending on the real patches.
 const DUMPS = process.env.RIG_DUMPS || path.join(__dirname, '..', 'dumps');
 const OUT = process.env.RIG_OUT || path.join(__dirname, '..', 'out');
+const PATCHES = process.env.RIG_PATCHES || path.join(__dirname, '..', 'patches');
 
 // Exit status: 0 ok, 1 "diff found differences" or "check failed", 2 anything else.
 class Failure extends Error {}
@@ -40,6 +50,7 @@ const fail = (message) => {
 };
 const prefixed = (file, errors) => errors.map((e) => `${file}: ${e}`).join('\n');
 const on = (host) => (host ? ` on ${host}` : '');
+const differences = (count) => `${count || 'no'} difference${count === 1 ? '' : 's'}`;
 
 /** The bytes of a file that passes the device's check. */
 function readChecked(device, file) {
@@ -58,6 +69,48 @@ function split(bytes) {
     start = end + 1;
   }
   return messages;
+}
+
+/** Where what was last sent as these bytes is recorded, or null if it is not. */
+function recordFile(device, bytes) {
+  const name = device.dumpName ? device.dumpName(bytes) : 'current.syx';
+  return name ? path.join(DUMPS, device.id, name) : null;
+}
+
+/** Sends bytes and records them as what is on the device. */
+function transmit(device, bytes, label, { port, host } = {}) {
+  if (device.sendNote) {
+    console.log(`sending ${label} (${bytes.length} bytes, ${device.sendNote})`);
+  }
+  const used = midi.send(bytes, { port, host, device });
+  console.log(`sent ${label} to ${used}${on(host)}`);
+
+  const record = recordFile(device, bytes);
+  if (record) {
+    fs.mkdirSync(path.dirname(record), { recursive: true });
+    fs.writeFileSync(record, bytes);
+  }
+}
+
+/** Waits for a dump started on the device, saves it and returns its bytes. */
+async function receiveDump(device, { output, port, host, timeoutSec = 120 } = {}) {
+  const { bytes, file, dated, previous } = await midi.receive({
+    device,
+    port,
+    host,
+    timeoutSec,
+    file: output ?? path.join(DUMPS, device.id, 'current.syx'),
+    rejectDir: OUT,
+    onReady: () => console.log(`listening for ${timeoutSec}s: start the dump on the device now`),
+    onOther: (message) => console.log(`ignored a ${message.length}-byte SysEx message`),
+  });
+  console.log(`saved ${file} and ${dated} (${bytes.length} bytes, check ok)`);
+  if (previous && device.check(previous).length) {
+    console.log(`the previous ${file} did not pass check; not compared`);
+  } else if (previous) {
+    console.log(`${differences(device.diff(previous, bytes).length)} vs the previous ${file}`);
+  }
+  return bytes;
 }
 
 const portArgs = (args, extra) =>
@@ -136,8 +189,8 @@ const commands = {
     if (device.toDevice) messages = messages.map((m) => device.toDevice(m));
     const bytes = Buffer.concat(messages);
 
-    const dumpFile = device.dumpName ? device.dumpName(bytes) : 'current.syx';
-    const current = dumpFile ? path.join(DUMPS, device.id, dumpFile) : null;
+    const current = recordFile(device, bytes);
+    const dumpFile = current && path.basename(current);
 
     if (!values.yes) {
       const hasCurrent = Boolean(current && fs.existsSync(current));
@@ -146,7 +199,7 @@ const commands = {
         const lines = device.diff(fs.readFileSync(base), bytes);
         console.log(`diff ${base} -> ${file}:`);
         for (const line of lines) console.log(`  ${line}`);
-        console.log(`${lines.length || 'no'} difference${lines.length === 1 ? '' : 's'}`);
+        console.log(differences(lines.length));
         if (!hasCurrent) {
           console.log(`note: no ${dumpFile}, so this is against factory, not the ${device.name}`);
         }
@@ -158,17 +211,10 @@ const commands = {
       return;
     }
 
-    const host = values.local ? undefined : values.host;
-    if (device.sendNote) {
-      console.log(`sending ${file} (${bytes.length} bytes, ${device.sendNote})`);
-    }
-    const port = midi.send(bytes, { port: values.port, host, device });
-    console.log(`sent ${file} to ${port}${on(host)}`);
-
-    if (current) {
-      fs.mkdirSync(path.dirname(current), { recursive: true });
-      fs.writeFileSync(current, bytes);
-    }
+    transmit(device, bytes, file, {
+      port: values.port,
+      host: values.local ? undefined : values.host,
+    });
   },
 
   async receive(device, args) {
@@ -186,26 +232,12 @@ const commands = {
     const timeoutSec = Number(values.timeout);
     if (!(timeoutSec > 0)) fail('--timeout must be a number of seconds');
 
-    const result = await midi.receive({
-      device,
+    await receiveDump(device, {
+      output: values.output,
       port: values.port,
       host: values.local ? undefined : values.host,
       timeoutSec,
-      file: values.output ?? path.join(DUMPS, device.id, 'current.syx'),
-      rejectDir: OUT,
-      onReady: () =>
-        console.log(`listening for ${timeoutSec}s: start the dump on the device now`),
-      onOther: (message) => console.log(`ignored a ${message.length}-byte SysEx message`),
     });
-    const { bytes, file, dated, previous } = result;
-    console.log(`saved ${file} and ${dated} (${bytes.length} bytes, check ok)`);
-    if (!previous) return;
-    if (device.check(previous).length) {
-      console.log(`the previous ${file} did not pass check; not compared`);
-      return;
-    }
-    const count = device.diff(previous, bytes).length;
-    console.log(`${count || 'no'} difference${count === 1 ? '' : 's'} vs the previous ${file}`);
   },
 
   listen(device, args) {
@@ -231,6 +263,114 @@ const commands = {
   },
 };
 
+/** Shows text and waits for Enter. */
+const confirm = (text) =>
+  new Promise((resolve, reject) => {
+    const terminal = readline.createInterface({ input: process.stdin, output: process.stdout });
+    terminal.on('close', () => reject(new Failure('\nstopped: not sent')));
+    terminal.question(text, () => {
+      resolve();
+      terminal.close();
+    });
+  });
+
+function showPlan({ device, file }, { lines }) {
+  console.log(`${device.id}: ${file}`);
+  for (const line of lines ?? []) console.log(`  ${line}`);
+  console.log(lines ? `  ${differences(lines.length)}` : '  nothing in dumps/ to compare with');
+}
+
+/** The plan for one item of a patch against dumps/. */
+function planFromRecord(item) {
+  const { device } = item;
+  if (device.dumpLength) {
+    const current = path.join(DUMPS, device.id, 'current.syx');
+    // Never planned from factory: that would wipe the device's other setups.
+    if (!fs.existsSync(current)) return { lines: null };
+    return patches.plan(item, readChecked(device, current));
+  }
+  const record = recordFile(device, patches.plan(item).bytes);
+  const held = record && fs.existsSync(record) ? readChecked(device, record) : undefined;
+  return patches.plan(item, held);
+}
+
+/** Brings one device into line with its layout. Returns false if it is not connected. */
+async function loadItem(item, plan, { host, force }) {
+  const { device, file } = item;
+  if (plan.lines?.length === 0 && !force) {
+    console.log(`${device.id}: already matches, not sent (--force if it was changed by hand)`);
+    return true;
+  }
+  if (!midi.list({ host, device }).some((port) => port.match)) {
+    console.log(`${device.id}: not connected${on(host)}, skipped`);
+    return false;
+  }
+  let { bytes } = plan;
+  if (device.dumpLength) {
+    // A send rewrites the whole device, so build on what is there now.
+    console.log(`${device.id}: reading what is on it first`);
+    const fresh = patches.plan(item, await receiveDump(device, { host }));
+    showPlan(item, fresh);
+    if (!fresh.lines.length) {
+      console.log(`${device.id}: already matches, not sent`);
+      return true;
+    }
+    bytes = fresh.bytes;
+  } else {
+    showPlan(item, plan);
+  }
+  if (device.sendPrompt) await confirm(`${device.sendPrompt} Then press Enter to send: `);
+  transmit(device, bytes, file, { host });
+  return true;
+}
+
+const patchCommands = {
+  list(args) {
+    if (args.length) fail(USAGE);
+    const found = patches.names(PATCHES);
+    if (!found.length) console.log(`no patches in ${PATCHES}`);
+    for (const id of found) {
+      const { name, layouts } = patches.read(id, PATCHES);
+      console.log(`${id}  ${name} (${Object.keys(layouts).join(', ')})`);
+    }
+  },
+
+  diff(args) {
+    if (args.length !== 1) fail(USAGE);
+    const plans = patches.load(args[0], PATCHES).items.map((item) => [item, planFromRecord(item)]);
+    for (const [item, plan] of plans) showPlan(item, plan);
+    if (plans.some(([, { lines }]) => lines?.length !== 0)) process.exitCode = 1;
+  },
+
+  async load(args) {
+    const { values, positionals } = parseArgs({
+      args,
+      allowPositionals: true,
+      options: {
+        host: { type: 'string' },
+        force: { type: 'boolean' },
+        yes: { type: 'boolean' },
+      },
+    });
+    if (positionals.length !== 1) fail(USAGE);
+    const [name] = positionals;
+    if (!values.yes) {
+      patchCommands.diff([name]);
+      console.log(`not sent. After approval: rig patch load ${name} --yes`);
+      process.exitCode = 1;
+      return;
+    }
+
+    const { note, items } = patches.load(name, PATCHES);
+    // Every plan is made before the first send, so a bad one stops the lot.
+    const plans = items.map((item) => [item, planFromRecord(item)]);
+    for (const [item, plan] of plans) {
+      if (!(await loadItem(item, plan, values))) process.exitCode = 1;
+    }
+    if (note) console.log(note);
+  },
+};
+
 function listDevices(args) {
   const { values } = parseArgs({ args, options: { host: { type: 'string' } } });
   for (const id of devices.ids()) {
@@ -253,6 +393,11 @@ async function main([first, command, ...args]) {
     return;
   }
   if (first === undefined) fail(USAGE);
+  if (first === 'patch') {
+    if (!Object.hasOwn(patchCommands, command ?? '')) fail(USAGE);
+    await patchCommands[command](args);
+    return;
+  }
   const device = devices.load(first);
   const own = device.commands ?? {};
   if (Object.hasOwn(own, command ?? '')) {
@@ -265,7 +410,9 @@ async function main([first, command, ...args]) {
 
 main(process.argv.slice(2)).catch((error) => {
   // Failures, port errors and system errors are expected; anything else is a bug.
-  const expected = [Failure, devices.DeviceError, midi.PortError].some((t) => error instanceof t);
+  const expected = [Failure, devices.DeviceError, midi.PortError, patches.PatchError].some(
+    (t) => error instanceof t,
+  );
   if (!expected && !error.code) {
     console.error(error);
   } else {

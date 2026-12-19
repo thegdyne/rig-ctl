@@ -51,6 +51,15 @@ function validate(layout) {
 const decode = (input) =>
   Array.from({ length: UC4.SETUPS }, (_, i) => CFG.readSetup(bytes(input), i + 1, { full: true }));
 
+/** Whether a diff line is about one of the layout's own setups. */
+function covers(layout) {
+  const setups = new Set([layout].flat().map(({ setup }) => Number(setup)));
+  return (line) => {
+    const found = /^S(\d+) /.exec(line);
+    return Boolean(found) && setups.has(Number(found[1]));
+  };
+}
+
 // ---------- the CLI, with uc4ctl's behaviour ----------
 
 /** Runs the vendored uc4ctl for commands that touch only the files they are given. */
@@ -139,11 +148,13 @@ module.exports = {
   dumpLength: UC4.DUMP_LENGTH,
   factory: FACTORY,
   sendNote: 'about 32 s',
+  sendPrompt: 'Put the UC4 in receive mode (encoder 7 until rc00).',
   validate,
   build: (layout, base) => [apply(layout, base)],
   decode,
   diff: (a, b) => CFG.diffDumps(bytes(a), bytes(b)),
   check,
+  covers,
   commands: {
     build,
     decode: (args) => uc4ctl(['dump', ...args]),

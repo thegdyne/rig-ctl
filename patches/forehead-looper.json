@@ -1,0 +1,8 @@
+{
+  "name": "ForeHead Looper",
+  "layouts": {
+    "midimix": "layouts/midimix/forehead-looper.json",
+    "uc4": "layouts/uc4/18-forehead-looper.json"
+  },
+  "note": "Select setup 18 on the UC4."
+}

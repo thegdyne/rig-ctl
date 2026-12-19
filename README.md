@@ -42,6 +42,29 @@ with `RIG_PYTHON=/usr/bin/python3`.
     bin/rig midimix listen                   print what the device sends
     bin/rig launchpad-mini-mk3 live layouts/launchpad-mini-mk3/test.json
 
+### Patches
+
+A patch sets up the whole rig in one go. `patches/<name>.json` names one layout per device:
+
+    {
+      "name": "ForeHead Looper",
+      "layouts": {
+        "midimix": "layouts/midimix/forehead-looper.json",
+        "uc4": "layouts/uc4/18-forehead-looper.json"
+      },
+      "note": "Select setup 18 on the UC4."
+    }
+
+    bin/rig patch list
+    bin/rig patch diff forehead-looper          what would change, against dumps/
+    bin/rig patch load forehead-looper --yes    send to each device that differs
+
+To make another, copy the layouts you want to start from, edit the copies, and name them in a new patch file.
+
+A device that matches `dumps/` is skipped. Add `--force` if it was changed by hand or with another editor: the MIDI Mix
+is sent again, and the UC4 is read again. Before any UC4 send, the UC4 is read and the send stops if a setup outside
+the layout would change. Both steps need a hand on the UC4, so `load` prompts for them.
+
 `bin/rig` with no arguments lists every command. Add `--host <ssh host>` to talk to a device on another Linux
 machine. The UC4's commands differ a little: see [devices/uc4/docs](devices/uc4/docs/README.md).
 

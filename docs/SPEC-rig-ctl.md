@@ -50,6 +50,7 @@ Every device exports the same interface. A new device is a new folder; nothing e
 | Command | Does |
 |---|---|
 | rig devices | List device modules and whether each is connected |
+| rig patch list, diff <name>, load <name> [--force] [--yes] | Set up several devices from patches/<name>.json |
 | rig <device> build <layout> [-o] | Validate, write the build |
 | rig <device> decode <file> | Print layout JSON |
 | rig <device> diff <a> <b> | Semantic diff, exit 1 if different |

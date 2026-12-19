@@ -1,0 +1,6 @@
+{
+  "name": "Logic drums",
+  "layouts": {
+    "midimix": "layouts/midimix/logic-drums.json"
+  }
+}
