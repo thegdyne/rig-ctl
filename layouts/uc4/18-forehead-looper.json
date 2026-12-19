@@ -169,7 +169,13 @@
           "display": "Std"
         },
         "7": {
-          "type": "OFF"
+          "channel": 13,
+          "type": "CC",
+          "cc": 48,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary",
+          "display": "Std"
         },
         "8": {
           "channel": 13,
