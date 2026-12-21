@@ -1063,7 +1063,7 @@
       }
     },
     "5": {
-      "name": "LAb5",
+      "name": "SLO1",
       "encoders": {
         "1": {
           "channel": 12,
@@ -1328,7 +1328,7 @@
       }
     },
     "6": {
-      "name": "LAb6",
+      "name": "SLO2",
       "encoders": {
         "1": {
           "channel": 12,
@@ -1593,7 +1593,7 @@
       }
     },
     "7": {
-      "name": "LAb7",
+      "name": "HOL1",
       "encoders": {
         "1": {
           "channel": 9,
@@ -1858,7 +1858,7 @@
       }
     },
     "8": {
-      "name": "LAb8",
+      "name": "HOL2",
       "encoders": {
         "1": {
           "channel": 9,
