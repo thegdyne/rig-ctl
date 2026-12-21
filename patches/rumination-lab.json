@@ -1,0 +1,7 @@
+{
+  "name": "Rumination Lab",
+  "layouts": {
+    "uc4": "layouts/uc4/15-rumination-lab.json"
+  },
+  "note": "Select setup 15 on the UC4. Groups 1-2 Bad Channel (ch 15), 3-4 Spectral Five (ch 14), 5-6 free (ch 12), 7-8 free (ch 9)."
+}
