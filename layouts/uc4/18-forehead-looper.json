@@ -104,7 +104,12 @@
           "mode": "Momentary"
         },
         "6": {
-          "type": "OFF"
+          "channel": 13,
+          "type": "CC",
+          "cc": 101,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary"
         },
         "7": {
           "type": "OFF"
@@ -126,7 +131,7 @@
         "2": {
           "channel": 13,
           "type": "CC",
-          "cc": 77,
+          "cc": 100,
           "lower": 0,
           "upper": 127,
           "mode": "Momentary",
@@ -377,9 +382,11 @@
       },
       "faders": {
         "1": {
-          "channel": 16,
+          "channel": 13,
           "type": "CCAb",
-          "cc": 3
+          "cc": 50,
+          "min": 0,
+          "max": 127
         },
         "2": {
           "channel": 16,
