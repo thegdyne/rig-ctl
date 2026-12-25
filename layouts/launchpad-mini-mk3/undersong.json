@@ -5,7 +5,7 @@
     "onColour": 3,
     "faderOrientation": "vertical",
     "faders": [
-      {"index": 7, "cc": 51, "channel": 8, "colour": 37, "bipolar": true}
+      {"index": 7, "cc": 51, "channel": 8, "colour": 37, "bipolar": false}
     ],
     "pads": {
       "11": {"type": "cc", "mode": "momentary", "cc": 71, "channel": 8, "colour": 9, "allowDuplicate": true},
