@@ -432,26 +432,35 @@
       }
     },
     "3": {
+      "name": "tUnE",
       "encoders": {
         "1": {
-          "channel": 16,
+          "channel": 8,
           "type": "CCAb",
-          "cc": 3
+          "cc": 22,
+          "min": 0,
+          "max": 127
         },
         "2": {
-          "channel": 16,
+          "channel": 8,
           "type": "CCAb",
-          "cc": 3
+          "cc": 23,
+          "min": 0,
+          "max": 127
         },
         "3": {
-          "channel": 16,
+          "channel": 8,
           "type": "CCAb",
-          "cc": 3
+          "cc": 24,
+          "min": 0,
+          "max": 127
         },
         "4": {
-          "channel": 16,
+          "channel": 8,
           "type": "CCAb",
-          "cc": 3
+          "cc": 25,
+          "min": 0,
+          "max": 127
         },
         "5": {
           "channel": 16,
@@ -523,7 +532,13 @@
           "type": "OFF"
         },
         "8": {
-          "type": "OFF"
+          "channel": 8,
+          "type": "CC",
+          "cc": 99,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary",
+          "display": "Std"
         }
       },
       "faders": {
