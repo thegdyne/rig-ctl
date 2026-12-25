@@ -4,5 +4,5 @@
     "midimix": "layouts/midimix/forehead-looper.json",
     "uc4": "layouts/uc4/18-forehead-looper.json"
   },
-  "note": "Select setup 18 on the UC4. Groups 1-2 ForeHead (ch 13), group 3 MelodyMKR (ch 8): encoders 1-4 are Level, Delay, Reverb, Size."
+  "note": "Select setup 18 on the UC4. Groups 1-2 ForeHead (ch 13), group 3 MelodyMKR (ch 8): encoders 1-8 are Level, Delay, Time, Reverb, Size and the voice's three dials, greens 1-5 the voices."
 }

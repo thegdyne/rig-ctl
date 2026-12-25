@@ -437,50 +437,58 @@
         "1": {
           "channel": 8,
           "type": "CCAb",
-          "cc": 22,
+          "cc": 21,
           "min": 0,
           "max": 127
         },
         "2": {
           "channel": 8,
           "type": "CCAb",
-          "cc": 23,
+          "cc": 22,
           "min": 0,
           "max": 127
         },
         "3": {
           "channel": 8,
           "type": "CCAb",
-          "cc": 24,
+          "cc": 23,
           "min": 0,
           "max": 127
         },
         "4": {
           "channel": 8,
           "type": "CCAb",
-          "cc": 25,
+          "cc": 24,
           "min": 0,
           "max": 127
         },
         "5": {
-          "channel": 16,
+          "channel": 8,
           "type": "CCAb",
-          "cc": 3
+          "cc": 25,
+          "min": 0,
+          "max": 127
         },
         "6": {
-          "channel": 16,
+          "channel": 8,
           "type": "CCAb",
-          "cc": 3
+          "cc": 26,
+          "min": 0,
+          "max": 127
         },
         "7": {
-          "channel": 16,
+          "channel": 8,
           "type": "CCAb",
-          "cc": 3
+          "cc": 27,
+          "min": 0,
+          "max": 127
         },
         "8": {
-          "channel": 16,
+          "channel": 8,
           "type": "CCAb",
-          "cc": 3
+          "cc": 28,
+          "min": 0,
+          "max": 127
         }
       },
       "push": {
@@ -511,19 +519,49 @@
       },
       "green": {
         "1": {
-          "type": "OFF"
+          "channel": 8,
+          "type": "CC",
+          "cc": 31,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary",
+          "display": "Std"
         },
         "2": {
-          "type": "OFF"
+          "channel": 8,
+          "type": "CC",
+          "cc": 32,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary",
+          "display": "Std"
         },
         "3": {
-          "type": "OFF"
+          "channel": 8,
+          "type": "CC",
+          "cc": 33,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary",
+          "display": "Std"
         },
         "4": {
-          "type": "OFF"
+          "channel": 8,
+          "type": "CC",
+          "cc": 34,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary",
+          "display": "Std"
         },
         "5": {
-          "type": "OFF"
+          "channel": 8,
+          "type": "CC",
+          "cc": 35,
+          "lower": 0,
+          "upper": 127,
+          "mode": "Momentary",
+          "display": "Std"
         },
         "6": {
           "type": "OFF"
