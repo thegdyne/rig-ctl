@@ -4,10 +4,16 @@
     "name": "Undersong",
     "onColour": 3,
     "faderOrientation": "vertical",
-    "faders": [
-      {"index": 7, "cc": 51, "channel": 8, "colour": 49, "bipolar": false}
-    ],
+    "faders": [],
     "pads": {
+      "88": {"type": "cc", "mode": "momentary", "cc": 61, "channel": 8, "colour": 49, "allowDuplicate": true},
+      "78": {"type": "cc", "mode": "momentary", "cc": 61, "channel": 8, "colour": 49, "allowDuplicate": true},
+      "68": {"type": "cc", "mode": "momentary", "cc": 62, "channel": 8, "colour": 53, "allowDuplicate": true},
+      "58": {"type": "cc", "mode": "momentary", "cc": 62, "channel": 8, "colour": 53, "allowDuplicate": true},
+      "48": {"type": "cc", "mode": "momentary", "cc": 63, "channel": 8, "colour": 49, "allowDuplicate": true},
+      "38": {"type": "cc", "mode": "momentary", "cc": 63, "channel": 8, "colour": 49, "allowDuplicate": true},
+      "28": {"type": "cc", "mode": "momentary", "cc": 64, "channel": 8, "colour": 53, "allowDuplicate": true},
+      "18": {"type": "cc", "mode": "momentary", "cc": 64, "channel": 8, "colour": 53, "allowDuplicate": true},
       "11": {"type": "cc", "mode": "momentary", "cc": 71, "channel": 8, "colour": 9, "allowDuplicate": true},
       "12": {"type": "cc", "mode": "momentary", "cc": 71, "channel": 8, "colour": 9, "allowDuplicate": true},
       "13": {"type": "cc", "mode": "momentary", "cc": 71, "channel": 8, "colour": 9, "allowDuplicate": true},
