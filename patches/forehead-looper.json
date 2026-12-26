@@ -4,5 +4,5 @@
     "midimix": "layouts/midimix/forehead-looper.json",
     "uc4": "layouts/uc4/18-forehead-looper.json"
   },
-  "note": "Select setup 18 on the UC4. Groups 1-2 ForeHead (ch 13), group 3 MelodyMKR (ch 8): encoders 1-8 are Level, Delay, Time, Reverb, Size and the voice's three dials, greens 1-5 the voices. Group 4 ForeHead Gloop (ch 10): encoders 1-4 and faders 1-4 are its knobs and pots, greens 1-3 Record, Clear, Jacks."
+  "note": "Select setup 18 on the UC4. Groups 1-2 ForeHead (ch 13), group 3 MelodyMKR (ch 8): encoders 1-8 are Level, Delay, Time, Reverb, Size and the voice's three dials, greens 1-5 the voices. Group 4 Gloop Firmware RUNR (ch 10): top encoders are the silver knobs (press them to click), bottom encoders the white pots, greens 1-3 Record, Clear, Setup."
 }
