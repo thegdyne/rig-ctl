@@ -1,0 +1,6 @@
+{
+  "name": "Times of Our Sines",
+  "layouts": {
+    "midimix": "layouts/midimix/times-of-our-sines.json"
+  }
+}

@@ -1,0 +1,273 @@
+{
+  "label": "Times of Our Sines: the matrix's top four rows. The buttons do nothing",
+  "strips": {
+    "1": {
+      "k1": {
+        "channel": 7,
+        "cc": 12
+      },
+      "k2": {
+        "channel": 7,
+        "cc": 29
+      },
+      "k3": {
+        "channel": 7,
+        "cc": 39
+      },
+      "fader": {
+        "channel": 7,
+        "cc": 70
+      },
+      "mute": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      },
+      "rec": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      },
+      "solo": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      }
+    },
+    "2": {
+      "k1": {
+        "channel": 7,
+        "cc": 13
+      },
+      "k2": {
+        "channel": 7,
+        "cc": 30
+      },
+      "k3": {
+        "channel": 7,
+        "cc": 40
+      },
+      "fader": {
+        "channel": 7,
+        "cc": 79
+      },
+      "mute": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      },
+      "rec": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      },
+      "solo": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      }
+    },
+    "3": {
+      "k1": {
+        "channel": 7,
+        "cc": 14
+      },
+      "k2": {
+        "channel": 7,
+        "cc": 31
+      },
+      "k3": {
+        "channel": 7,
+        "cc": 49
+      },
+      "fader": {
+        "channel": 7,
+        "cc": 80
+      },
+      "mute": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      },
+      "rec": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      },
+      "solo": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      }
+    },
+    "4": {
+      "k1": {
+        "channel": 7,
+        "cc": 15
+      },
+      "k2": {
+        "channel": 7,
+        "cc": 33
+      },
+      "k3": {
+        "channel": 7,
+        "cc": 50
+      },
+      "fader": {
+        "channel": 7,
+        "cc": 88
+      },
+      "mute": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      },
+      "rec": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      },
+      "solo": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      }
+    },
+    "5": {
+      "k1": {
+        "channel": 7,
+        "cc": 16
+      },
+      "k2": {
+        "channel": 7,
+        "cc": 34
+      },
+      "k3": {
+        "channel": 7,
+        "cc": 60
+      },
+      "fader": {
+        "channel": 7,
+        "cc": 89
+      },
+      "mute": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      },
+      "rec": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      },
+      "solo": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      }
+    },
+    "6": {
+      "k1": {
+        "channel": 7,
+        "cc": 17
+      },
+      "k2": {
+        "channel": 7,
+        "cc": 35
+      },
+      "k3": {
+        "channel": 7,
+        "cc": 61
+      },
+      "fader": {
+        "channel": 7,
+        "cc": 90
+      },
+      "mute": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      },
+      "rec": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      },
+      "solo": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      }
+    },
+    "7": {
+      "k1": {
+        "channel": 7,
+        "cc": 18
+      },
+      "k2": {
+        "channel": 7,
+        "cc": 36
+      },
+      "k3": {
+        "channel": 7,
+        "cc": 62
+      },
+      "fader": {
+        "channel": 7,
+        "cc": 108
+      },
+      "mute": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      },
+      "rec": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      },
+      "solo": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      }
+    },
+    "8": {
+      "k1": {
+        "channel": 7,
+        "cc": 19
+      },
+      "k2": {
+        "channel": 7,
+        "cc": 37
+      },
+      "k3": {
+        "channel": 7,
+        "cc": 63
+      },
+      "fader": {
+        "channel": 7,
+        "cc": 109
+      },
+      "mute": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      },
+      "rec": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      },
+      "solo": {
+        "channel": 7,
+        "type": "cc",
+        "number": 3
+      }
+    }
+  },
+  "master": {
+    "channel": 7,
+    "cc": 47
+  }
+}
