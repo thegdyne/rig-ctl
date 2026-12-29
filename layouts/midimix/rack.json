@@ -31,7 +31,7 @@
       "solo": {
         "channel": 6,
         "type": "cc",
-        "number": 3
+        "number": 21
       }
     },
     "2": {
@@ -64,7 +64,7 @@
       "solo": {
         "channel": 6,
         "type": "cc",
-        "number": 3
+        "number": 22
       }
     },
     "3": {
@@ -97,7 +97,7 @@
       "solo": {
         "channel": 6,
         "type": "cc",
-        "number": 3
+        "number": 23
       }
     },
     "4": {
@@ -130,7 +130,7 @@
       "solo": {
         "channel": 6,
         "type": "cc",
-        "number": 3
+        "number": 24
       }
     },
     "5": {
@@ -163,7 +163,7 @@
       "solo": {
         "channel": 6,
         "type": "cc",
-        "number": 3
+        "number": 25
       }
     },
     "6": {
@@ -196,7 +196,7 @@
       "solo": {
         "channel": 6,
         "type": "cc",
-        "number": 3
+        "number": 26
       }
     },
     "7": {
@@ -219,12 +219,12 @@
       "mute": {
         "channel": 6,
         "type": "cc",
-        "number": 3
+        "number": 27
       },
       "rec": {
         "channel": 6,
         "type": "cc",
-        "number": 3
+        "number": 41
       },
       "solo": {
         "channel": 6,
@@ -252,12 +252,12 @@
       "mute": {
         "channel": 6,
         "type": "cc",
-        "number": 3
+        "number": 28
       },
       "rec": {
         "channel": 6,
         "type": "cc",
-        "number": 3
+        "number": 42
       },
       "solo": {
         "channel": 6,
