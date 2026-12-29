@@ -1,5 +1,5 @@
 {
-  "label": "Rack: a strip for each slot. 1 Source, 2 to 4 Effects, 5 and 6 Movers. 7 and 8 do nothing",
+  "label": "Rack: a row of knobs is two boxes, four each. Faders 1 to 4 levels, 5 to 7 source into the effects",
   "strips": {
     "1": {
       "k1": {
@@ -21,12 +21,12 @@
       "mute": {
         "channel": 6,
         "type": "cc",
-        "number": 18
+        "number": 8
       },
       "rec": {
         "channel": 6,
         "type": "cc",
-        "number": 9
+        "number": 65
       },
       "solo": {
         "channel": 6,
@@ -54,12 +54,12 @@
       "mute": {
         "channel": 6,
         "type": "cc",
-        "number": 19
+        "number": 9
       },
       "rec": {
         "channel": 6,
         "type": "cc",
-        "number": 20
+        "number": 66
       },
       "solo": {
         "channel": 6,
@@ -87,12 +87,12 @@
       "mute": {
         "channel": 6,
         "type": "cc",
-        "number": 36
+        "number": 10
       },
       "rec": {
         "channel": 6,
         "type": "cc",
-        "number": 108
+        "number": 67
       },
       "solo": {
         "channel": 6,
@@ -120,12 +120,12 @@
       "mute": {
         "channel": 6,
         "type": "cc",
-        "number": 37
+        "number": 11
       },
       "rec": {
         "channel": 6,
         "type": "cc",
-        "number": 109
+        "number": 68
       },
       "solo": {
         "channel": 6,
@@ -153,12 +153,12 @@
       "mute": {
         "channel": 6,
         "type": "cc",
-        "number": 62
+        "number": 20
       },
       "rec": {
         "channel": 6,
         "type": "cc",
-        "number": 110
+        "number": 69
       },
       "solo": {
         "channel": 6,
@@ -186,7 +186,7 @@
       "mute": {
         "channel": 6,
         "type": "cc",
-        "number": 63
+        "number": 110
       },
       "rec": {
         "channel": 6,
@@ -202,19 +202,19 @@
     "7": {
       "k1": {
         "channel": 6,
-        "cc": 3
+        "cc": 18
       },
       "k2": {
         "channel": 6,
-        "cc": 3
+        "cc": 36
       },
       "k3": {
         "channel": 6,
-        "cc": 3
+        "cc": 62
       },
       "fader": {
         "channel": 6,
-        "cc": 3
+        "cc": 108
       },
       "mute": {
         "channel": 6,
@@ -235,15 +235,15 @@
     "8": {
       "k1": {
         "channel": 6,
-        "cc": 3
+        "cc": 19
       },
       "k2": {
         "channel": 6,
-        "cc": 3
+        "cc": 37
       },
       "k3": {
         "channel": 6,
-        "cc": 3
+        "cc": 63
       },
       "fader": {
         "channel": 6,
