@@ -1,0 +1,7 @@
+{
+  "name": "Rack",
+  "layouts": {
+    "midimix": "layouts/midimix/rack.json"
+  },
+  "note": "Select setup 15 on the UC4, any pair of groups. The UC4 is not changed by this patch."
+}

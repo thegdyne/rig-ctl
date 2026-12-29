@@ -1,0 +1,273 @@
+{
+  "label": "Rack: a strip for each slot. 1 Source, 2 to 4 Effects, 5 and 6 Movers. 7 and 8 do nothing",
+  "strips": {
+    "1": {
+      "k1": {
+        "channel": 6,
+        "cc": 12
+      },
+      "k2": {
+        "channel": 6,
+        "cc": 29
+      },
+      "k3": {
+        "channel": 6,
+        "cc": 39
+      },
+      "fader": {
+        "channel": 6,
+        "cc": 70
+      },
+      "mute": {
+        "channel": 6,
+        "type": "cc",
+        "number": 18
+      },
+      "rec": {
+        "channel": 6,
+        "type": "cc",
+        "number": 9
+      },
+      "solo": {
+        "channel": 6,
+        "type": "cc",
+        "number": 3
+      }
+    },
+    "2": {
+      "k1": {
+        "channel": 6,
+        "cc": 13
+      },
+      "k2": {
+        "channel": 6,
+        "cc": 30
+      },
+      "k3": {
+        "channel": 6,
+        "cc": 40
+      },
+      "fader": {
+        "channel": 6,
+        "cc": 79
+      },
+      "mute": {
+        "channel": 6,
+        "type": "cc",
+        "number": 19
+      },
+      "rec": {
+        "channel": 6,
+        "type": "cc",
+        "number": 20
+      },
+      "solo": {
+        "channel": 6,
+        "type": "cc",
+        "number": 3
+      }
+    },
+    "3": {
+      "k1": {
+        "channel": 6,
+        "cc": 14
+      },
+      "k2": {
+        "channel": 6,
+        "cc": 31
+      },
+      "k3": {
+        "channel": 6,
+        "cc": 49
+      },
+      "fader": {
+        "channel": 6,
+        "cc": 80
+      },
+      "mute": {
+        "channel": 6,
+        "type": "cc",
+        "number": 36
+      },
+      "rec": {
+        "channel": 6,
+        "type": "cc",
+        "number": 108
+      },
+      "solo": {
+        "channel": 6,
+        "type": "cc",
+        "number": 3
+      }
+    },
+    "4": {
+      "k1": {
+        "channel": 6,
+        "cc": 15
+      },
+      "k2": {
+        "channel": 6,
+        "cc": 33
+      },
+      "k3": {
+        "channel": 6,
+        "cc": 50
+      },
+      "fader": {
+        "channel": 6,
+        "cc": 88
+      },
+      "mute": {
+        "channel": 6,
+        "type": "cc",
+        "number": 37
+      },
+      "rec": {
+        "channel": 6,
+        "type": "cc",
+        "number": 109
+      },
+      "solo": {
+        "channel": 6,
+        "type": "cc",
+        "number": 3
+      }
+    },
+    "5": {
+      "k1": {
+        "channel": 6,
+        "cc": 16
+      },
+      "k2": {
+        "channel": 6,
+        "cc": 34
+      },
+      "k3": {
+        "channel": 6,
+        "cc": 60
+      },
+      "fader": {
+        "channel": 6,
+        "cc": 89
+      },
+      "mute": {
+        "channel": 6,
+        "type": "cc",
+        "number": 62
+      },
+      "rec": {
+        "channel": 6,
+        "type": "cc",
+        "number": 110
+      },
+      "solo": {
+        "channel": 6,
+        "type": "cc",
+        "number": 3
+      }
+    },
+    "6": {
+      "k1": {
+        "channel": 6,
+        "cc": 17
+      },
+      "k2": {
+        "channel": 6,
+        "cc": 35
+      },
+      "k3": {
+        "channel": 6,
+        "cc": 61
+      },
+      "fader": {
+        "channel": 6,
+        "cc": 90
+      },
+      "mute": {
+        "channel": 6,
+        "type": "cc",
+        "number": 63
+      },
+      "rec": {
+        "channel": 6,
+        "type": "cc",
+        "number": 119
+      },
+      "solo": {
+        "channel": 6,
+        "type": "cc",
+        "number": 3
+      }
+    },
+    "7": {
+      "k1": {
+        "channel": 6,
+        "cc": 3
+      },
+      "k2": {
+        "channel": 6,
+        "cc": 3
+      },
+      "k3": {
+        "channel": 6,
+        "cc": 3
+      },
+      "fader": {
+        "channel": 6,
+        "cc": 3
+      },
+      "mute": {
+        "channel": 6,
+        "type": "cc",
+        "number": 3
+      },
+      "rec": {
+        "channel": 6,
+        "type": "cc",
+        "number": 3
+      },
+      "solo": {
+        "channel": 6,
+        "type": "cc",
+        "number": 3
+      }
+    },
+    "8": {
+      "k1": {
+        "channel": 6,
+        "cc": 3
+      },
+      "k2": {
+        "channel": 6,
+        "cc": 3
+      },
+      "k3": {
+        "channel": 6,
+        "cc": 3
+      },
+      "fader": {
+        "channel": 6,
+        "cc": 3
+      },
+      "mute": {
+        "channel": 6,
+        "type": "cc",
+        "number": 3
+      },
+      "rec": {
+        "channel": 6,
+        "type": "cc",
+        "number": 3
+      },
+      "solo": {
+        "channel": 6,
+        "type": "cc",
+        "number": 3
+      }
+    }
+  },
+  "master": {
+    "channel": 6,
+    "cc": 7
+  }
+}
