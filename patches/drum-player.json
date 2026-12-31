@@ -1,0 +1,6 @@
+{
+  "name": "Drum Player",
+  "layouts": {
+    "launchpad-mini-mk3": "layouts/launchpad-mini-mk3/drum-player.json"
+  }
+}
